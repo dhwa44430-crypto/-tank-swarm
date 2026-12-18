@@ -115,7 +115,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       mass: 25,
     );
 
-    for (int i = 0; i < 14; i++) {
+    for (int i = 0; i < 20; i++) {
       _spawnBot(i + 1);
     }
     for (int i = 0; i < 180; i++) {
