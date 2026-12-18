@@ -222,7 +222,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
     final speed = launchesRocket ? 285.0 : 460.0;
-    final spawnPos = tank.pos + dir * (tank.radius + 10);
+    // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
+    final spawnPos = tank.pos + dir * (tank.radius * 1.68);
     bullets.add(
       Bullet(
         spawnPos,
@@ -320,6 +321,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       _clampToWorld(bot);
       _collectOrbs(bot);
     }
+
+    // منع تداخل الدبابات: تصادم دائري فعلي مع إزاحة الدبابات بعيداً عن بعضها.
+    _resolveTankCollisions();
 
     // تحديث مؤثرات اللهب والدخان الأبيض
     for (int i = effects.length - 1; i >= 0; i--) {
@@ -422,6 +426,38 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     }
   }
 
+  double _tankCollisionRadius(Tank t) {
+    // سكن اللاعب وBot 1 أكبر بصرياً من نصف قطر الحركة، لذلك نطابق التصادم مع حجمهما.
+    return (t.isPlayer || t.usesPlayerSkin) ? t.radius * 1.55 : t.radius;
+  }
+
+  void _resolveTankCollisions() {
+    final tanks = <Tank>[if (player.hp > 0) player, ...bots];
+    // أكثر من تمريرة حتى لا تبقى الدبابات متداخلة بعد تحريكها في الإطار نفسه.
+    for (int pass = 0; pass < 3; pass++) {
+      for (int i = 0; i < tanks.length; i++) {
+        for (int j = i + 1; j < tanks.length; j++) {
+          final a = tanks[i];
+          final b = tanks[j];
+          final delta = b.pos - a.pos;
+          final distance = delta.length;
+          final minDistance = _tankCollisionRadius(a) + _tankCollisionRadius(b);
+          if (distance >= minDistance) continue;
+
+          final normal = distance > 0.001
+              ? delta / distance
+              : Vector2(1, 0);
+          final overlap = minDistance - distance;
+          final push = normal * (overlap * 0.5 + 0.1);
+          a.pos -= push;
+          b.pos += push;
+          _clampToWorld(a);
+          _clampToWorld(b);
+        }
+      }
+    }
+  }
+
   void _clampToWorld(Tank t) {
     t.pos.x = t.pos.x.clamp(t.radius, worldSize - t.radius);
     t.pos.y = t.pos.y.clamp(t.radius, worldSize - t.radius);
@@ -497,7 +533,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
         canvas.rotate(atan2(b.vel.y, b.vel.x));
-        final rocketRect = Rect.fromCenter(center: Offset.zero, width: 58, height: 25);
+        // قذيفة صغيرة ونحيفة، واتجاهها مطابق لاتجاه فوهة المدفع.
+        final rocketRect = Rect.fromCenter(center: Offset.zero, width: 30, height: 11);
         canvas.drawImageRect(
           shellSprite,
           Rect.fromLTWH(0, 0, shellSprite.width.toDouble(), shellSprite.height.toDouble()),
