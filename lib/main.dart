@@ -205,7 +205,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // حركة اللاعب
     if (player.hp > 0) {
       player.fireCooldown = max(0, player.fireCooldown - dt);
-      final speed = (220 - player.radius * 1.4).clamp(95, 220);
+      final speed = (220 - player.radius * 1.4).clamp(95, 220).toDouble();
       if (moveDir.length > 0.1) {
         player.pos += moveDir * speed * dt;
         player.bodyAngle = atan2(moveDir.y, moveDir.x);
@@ -245,7 +245,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       final toTarget = bot.aiTarget - bot.pos;
       if (toTarget.length > 10) {
         final dir = toTarget.normalized();
-        final speed = (180 - bot.radius * 1.2).clamp(80, 180);
+        final speed = (180 - bot.radius * 1.2).clamp(80, 180).toDouble();
         bot.pos += dir * speed * dt;
         bot.bodyAngle = atan2(dir.y, dir.x);
       }
