@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
@@ -79,6 +80,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   final Random rng = Random();
 
   late Tank player;
+  late ui.Image playerSprite;
   final List<Tank> bots = [];
   final List<Orb> orbs = [];
   final List<Bullet> bullets = [];
@@ -90,6 +92,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
   @override
   Future<void> onLoad() async {
+    playerSprite = await images.load('tank_hull.png');
     _resetGame();
   }
 
@@ -402,27 +405,51 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     canvas.save();
     canvas.translate(t.pos.x, t.pos.y);
 
-    // الهيكل
-    canvas.save();
-    canvas.rotate(t.bodyAngle);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset.zero, width: t.radius * 1.9, height: t.radius * 1.5),
-        const Radius.circular(6),
-      ),
-      Paint()..color = t.color,
-    );
-    canvas.restore();
+    if (t.isPlayer) {
+      // صورة اللاعب المرفوعة إلى assets/images/tank_hull.png
+      canvas.save();
+      canvas.rotate(t.bodyAngle);
+      final spriteWidth = t.radius * 2.6;
+      final spriteHeight = spriteWidth * playerSprite.height / playerSprite.width;
+      canvas.drawImageRect(
+        playerSprite,
+        Rect.fromLTWH(
+          0,
+          0,
+          playerSprite.width.toDouble(),
+          playerSprite.height.toDouble(),
+        ),
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: spriteWidth,
+          height: spriteHeight,
+        ),
+        Paint()..filterQuality = FilterQuality.high,
+      );
+      canvas.restore();
+    } else {
+      // هيكل البوتات
+      canvas.save();
+      canvas.rotate(t.bodyAngle);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: t.radius * 1.9, height: t.radius * 1.5),
+          const Radius.circular(6),
+        ),
+        Paint()..color = t.color,
+      );
+      canvas.restore();
 
-    // البرج/المدفع
-    canvas.save();
-    canvas.rotate(t.turretAngle);
-    canvas.drawRect(
-      Rect.fromLTWH(0, -4, t.radius * 1.35, 8),
-      Paint()..color = const Color(0xFFE2E8F0),
-    );
-    canvas.drawCircle(Offset.zero, t.radius * 0.52, Paint()..color = t.color.withOpacity(0.9));
-    canvas.restore();
+      // برج ومدفع البوتات
+      canvas.save();
+      canvas.rotate(t.turretAngle);
+      canvas.drawRect(
+        Rect.fromLTWH(0, -4, t.radius * 1.35, 8),
+        Paint()..color = const Color(0xFFE2E8F0),
+      );
+      canvas.drawCircle(Offset.zero, t.radius * 0.52, Paint()..color = t.color.withOpacity(0.9));
+      canvas.restore();
+    }
 
     // شريط الصحة
     final hpRatio = (t.hp / t.maxHp).clamp(0.0, 1.0);
