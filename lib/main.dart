@@ -425,23 +425,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     canvas.save();
     canvas.translate(t.pos.x, t.pos.y);
 
-    if (t.isPlayer) {
-      // جسم الدبابة يتحرك مع اتجاهها، والبرج يدور بصورة مستقلة نحو العدو.
-      final spriteSize = t.radius * 3.25;
-      final sourceBody = Rect.fromLTWH(0, 0, playerBodySprite.width.toDouble(), playerBodySprite.height.toDouble());
-      final destination = Rect.fromCenter(center: Offset.zero, width: spriteSize, height: spriteSize);
-      canvas.save();
-      canvas.rotate(t.bodyAngle);
-      canvas.drawImageRect(playerBodySprite, sourceBody, destination, Paint()..filterQuality = FilterQuality.high);
-      canvas.restore();
-
-      final sourceTurret = Rect.fromLTWH(0, 0, playerTurretSprite.width.toDouble(), playerTurretSprite.height.toDouble());
-      canvas.save();
-      canvas.rotate(t.turretAngle);
-      canvas.drawImageRect(playerTurretSprite, sourceTurret, destination, Paint()..filterQuality = FilterQuality.high);
-      canvas.restore();
-    } else {
-      // البوتات تستخدم نفس صور جسم الدبابة وبرجها مثل اللاعب.
+    // اللاعب وبوت واحد فقط (Bot 1) يستخدمان سكن الدبابة المرفوع.
+    if (t.isPlayer || t.name == 'Bot 1') {
       final spriteSize = t.radius * 3.25;
       final sourceBody = Rect.fromLTWH(
         0, 0,
@@ -478,6 +463,35 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         Paint()..filterQuality = FilterQuality.high,
       );
       canvas.restore();
+    } else {
+      // بقية البوتات تحتفظ بشكلها وألوانها المستقلة لتخصيص سكن لكل دبابة لاحقاً.
+      canvas.save();
+      canvas.rotate(t.bodyAngle);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: t.radius * 1.9,
+            height: t.radius * 1.5,
+          ),
+          const Radius.circular(6),
+        ),
+        Paint()..color = t.color,
+      );
+      canvas.restore();
+
+      canvas.save();
+      canvas.rotate(t.turretAngle);
+      canvas.drawRect(
+        Rect.fromLTWH(0, -4, t.radius * 1.35, 8),
+        Paint()..color = const Color(0xFFE2E8F0),
+      );
+      canvas.drawCircle(
+        Offset.zero,
+        t.radius * 0.52,
+        Paint()..color = t.color.withOpacity(0.9),
+      );
+      canvas.restore();
     }
 
     // شريط الصحة
@@ -493,7 +507,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
     canvas.restore();
   }
-
 
   void _drawHud(Canvas canvas) {
     final tp = TextPainter(
