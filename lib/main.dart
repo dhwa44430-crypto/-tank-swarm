@@ -48,8 +48,6 @@ class Tank {
   double mass; // يمثل النمو/الطاقة
   double bodyAngle = 0;
   double turretAngle = 0;
-  // طور حركة حلقات الزنجيل أثناء سير الدبابة.
-  double treadPhase = 0;
   double hp;
   double maxHp;
   double fireCooldown = 0;
@@ -225,8 +223,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       if (moveDir.length > 0.1) {
         player.pos += moveDir * speed * dt;
         player.bodyAngle = atan2(moveDir.y, moveDir.x);
-        // تحريك نمط حلقات الزنجيل بسرعة مرتبطة بسرعة الدبابة.
-        player.treadPhase = (player.treadPhase + speed * dt * 0.055) % 1.0;
       }
 
       // البرج يستهدف أقرب دبابة معادية ضمن مجال الرؤية ويطلق تلقائياً.
@@ -437,7 +433,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.save();
       canvas.rotate(t.bodyAngle);
       canvas.drawImageRect(playerBodySprite, sourceBody, destination, Paint()..filterQuality = FilterQuality.high);
-      _drawMovingTreads(canvas, spriteSize, t.treadPhase);
       canvas.restore();
 
       final sourceTurret = Rect.fromLTWH(0, 0, playerTurretSprite.width.toDouble(), playerTurretSprite.height.toDouble());
@@ -446,26 +441,42 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.drawImageRect(playerTurretSprite, sourceTurret, destination, Paint()..filterQuality = FilterQuality.high);
       canvas.restore();
     } else {
-      // هيكل البوتات
+      // البوتات تستخدم نفس صور جسم الدبابة وبرجها مثل اللاعب.
+      final spriteSize = t.radius * 3.25;
+      final sourceBody = Rect.fromLTWH(
+        0, 0,
+        playerBodySprite.width.toDouble(),
+        playerBodySprite.height.toDouble(),
+      );
+      final destination = Rect.fromCenter(
+        center: Offset.zero,
+        width: spriteSize,
+        height: spriteSize,
+      );
+
       canvas.save();
       canvas.rotate(t.bodyAngle);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset.zero, width: t.radius * 1.9, height: t.radius * 1.5),
-          const Radius.circular(6),
-        ),
-        Paint()..color = t.color,
+      canvas.drawImageRect(
+        playerBodySprite,
+        sourceBody,
+        destination,
+        Paint()..filterQuality = FilterQuality.high,
       );
       canvas.restore();
 
-      // برج ومدفع البوتات
+      final sourceTurret = Rect.fromLTWH(
+        0, 0,
+        playerTurretSprite.width.toDouble(),
+        playerTurretSprite.height.toDouble(),
+      );
       canvas.save();
       canvas.rotate(t.turretAngle);
-      canvas.drawRect(
-        Rect.fromLTWH(0, -4, t.radius * 1.35, 8),
-        Paint()..color = const Color(0xFFE2E8F0),
+      canvas.drawImageRect(
+        playerTurretSprite,
+        sourceTurret,
+        destination,
+        Paint()..filterQuality = FilterQuality.high,
       );
-      canvas.drawCircle(Offset.zero, t.radius * 0.52, Paint()..color = t.color.withOpacity(0.9));
       canvas.restore();
     }
 
@@ -483,41 +494,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     canvas.restore();
   }
 
-
-  // تأثير بصري لحركة الزنجيل فوق صورة الهيكل الأصلية، دون الحاجة إلى صور إضافية.
-  void _drawMovingTreads(Canvas canvas, double spriteSize, double phase) {
-    final spacing = spriteSize * 0.105;
-    final trackLength = spriteSize * 0.76;
-    final trackWidth = spriteSize * 0.105;
-    final startX = -trackLength / 2;
-    final offset = phase * spacing;
-
-    final treadPaint = Paint()
-      ..color = const Color(0x99515A60)
-      ..strokeWidth = max(1.2, spriteSize * 0.012)
-      ..strokeCap = StrokeCap.round;
-
-    final highlightPaint = Paint()
-      ..color = const Color(0x667F898D)
-      ..strokeWidth = max(0.8, spriteSize * 0.006)
-      ..strokeCap = StrokeCap.round;
-
-    for (final side in [-1.0, 1.0]) {
-      final centerY = side * spriteSize * 0.295;
-      for (int i = -1; i < 10; i++) {
-        final x = startX + i * spacing + offset;
-        if (x < -trackLength / 2 || x > trackLength / 2) continue;
-        final top = Offset(x, centerY - trackWidth / 2);
-        final bottom = Offset(x, centerY + trackWidth / 2);
-        canvas.drawLine(top, bottom, treadPaint);
-        canvas.drawLine(
-          Offset(x + spriteSize * 0.012, centerY - trackWidth * 0.32),
-          Offset(x + spriteSize * 0.012, centerY + trackWidth * 0.32),
-          highlightPaint,
-        );
-      }
-    }
-  }
 
   void _drawHud(Canvas canvas) {
     final tp = TextPainter(
