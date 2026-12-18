@@ -23,7 +23,7 @@ jobs:
           cache: true
 
       - name: Generate Android scaffolding if missing
-        run: flutter create . --platforms=android --org com.binxest.tankswarm
+        run: flutter create . --project-name tank_swarm --platforms=android --org com.binxest.tankswarm
 
       - name: Install dependencies
         run: flutter pub get
