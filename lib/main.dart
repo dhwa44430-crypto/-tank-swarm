@@ -239,7 +239,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         final targetVector = visibleTarget.pos - player.pos;
         final desiredAngle = atan2(targetVector.y, targetVector.x);
         var angleDelta = (desiredAngle - player.turretAngle + pi) % (2 * pi) - pi;
-        player.turretAngle += angleDelta.clamp(-3.8 * dt, 3.8 * dt);
+        player.turretAngle += angleDelta.clamp(-3.8 * dt, 3.8 * dt).toDouble();
         if (nearestEnemyDistance <= playerSightRange) _fire(player);
       }
       _clampToWorld(player);
