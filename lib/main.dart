@@ -38,9 +38,9 @@ class Bullet {
   bool fromPlayer;
   double damage;
   double life = 3.0;
-  final bool isRocket;
+  final bool isShell;
   double trailTimer = 0;
-  Bullet(this.pos, this.vel, this.fromPlayer, this.damage, {this.isRocket = false});
+  Bullet(this.pos, this.vel, this.fromPlayer, this.damage, {this.isShell = false});
 }
 
 class EffectParticle {
@@ -97,7 +97,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   late Tank player;
   late ui.Image playerBodySprite;
   late ui.Image playerTurretSprite;
-  late ui.Image rocketSprite;
+  late ui.Image shellSprite;
   static const double playerSightRange = 420;
   final List<Tank> bots = [];
   final List<Orb> orbs = [];
@@ -113,7 +113,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   Future<void> onLoad() async {
     playerBodySprite = await images.load('1797608707479.png');
     playerTurretSprite = await images.load('1797608712142.png');
-    rocketSprite = await images.load('file_000000007d1881f4b02ac5a33a69a468.png');
+    shellSprite = await images.load('file_000000007d1881f4b02ac5a33a69a468 (1).png');
     _resetGame();
   }
 
@@ -218,7 +218,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   void _fire(Tank tank) {
     if (tank.fireCooldown > 0) return;
     final launchesRocket = tank.isPlayer || tank.usesPlayerSkin;
-    // الصاروخ أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
+    // القذيفة أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
     tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
     final speed = launchesRocket ? 285.0 : 460.0;
@@ -229,10 +229,10 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         dir * speed,
         tank.isPlayer,
         launchesRocket ? 34 + tank.mass * 0.35 : 12 + tank.mass * 0.25,
-        isRocket: launchesRocket,
+        isShell: launchesRocket,
       ),
     );
-    if (launchesRocket) _rocketLaunchEffect(spawnPos, dir);
+    if (launchesRocket) _shellLaunchEffect(spawnPos, dir);
   }
 
   @override
@@ -331,12 +331,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       if (p.life <= 0) effects.removeAt(i);
     }
 
-    // تحديث الصواريخ والطلقات والتصادم
+    // تحديث القذائف والطلقات والتصادم
     for (int i = bullets.length - 1; i >= 0; i--) {
       final b = bullets[i];
       b.pos += b.vel * dt;
       b.life -= dt;
-      if (b.isRocket) {
+      if (b.isShell) {
         b.trailTimer -= dt;
         if (b.trailTimer <= 0) {
           b.trailTimer = 0.055;
@@ -355,7 +355,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         if (b.pos.distanceTo(player.pos) < player.radius) {
           player.hp -= b.damage;
           hit = true;
-          if (b.isRocket) _rocketImpactEffect(b.pos);
+          if (b.isShell) _shellImpactEffect(b.pos);
           if (player.hp <= 0) {
             _dropLoot(player.pos, player.mass);
             gameOver = true;
@@ -367,7 +367,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           if (b.pos.distanceTo(bot.pos) < bot.radius) {
             bot.hp -= b.damage;
             hit = true;
-            if (b.isRocket) _rocketImpactEffect(b.pos);
+            if (b.isShell) _shellImpactEffect(b.pos);
             if (bot.hp <= 0) {
               _dropLoot(bot.pos, bot.mass);
               bots.removeAt(j);
@@ -390,7 +390,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     effects.add(EffectParticle(pos.clone(), velocity.clone(), color, life, radius));
   }
 
-  void _rocketLaunchEffect(Vector2 pos, Vector2 dir) {
+  void _shellLaunchEffect(Vector2 pos, Vector2 dir) {
     final back = -dir;
     for (int i = 0; i < 9; i++) {
       final spread = Vector2((rng.nextDouble() - 0.5) * 34, (rng.nextDouble() - 0.5) * 34);
@@ -405,7 +405,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     }
   }
 
-  void _rocketImpactEffect(Vector2 pos) {
+  void _shellImpactEffect(Vector2 pos) {
     // انفجار ناري قصير يتبعه دخان أبيض يتلاشى تدريجياً.
     for (int i = 0; i < 22; i++) {
       final angle = rng.nextDouble() * pi * 2;
@@ -481,7 +481,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.drawCircle(Offset(o.pos.x, o.pos.y), 6, Paint()..color = o.color);
     }
 
-    // مؤثرات اللهب والدخان الأبيض خلف الصواريخ وعند الاصطدام.
+    // مؤثرات اللهب والدخان الأبيض خلف القذائف وعند الاصطدام.
     for (final p in effects) {
       final alpha = (p.life / p.maxLife).clamp(0.0, 1.0);
       canvas.drawCircle(
@@ -491,16 +491,16 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       );
     }
 
-    // الصواريخ بصورتها المرفوعة، والطلقات العادية تبقى كما هي.
+    // القذائف بصورتها المرفوعة، والطلقات العادية تبقى كما هي.
     for (final b in bullets) {
-      if (b.isRocket) {
+      if (b.isShell) {
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
         canvas.rotate(atan2(b.vel.y, b.vel.x));
         final rocketRect = Rect.fromCenter(center: Offset.zero, width: 58, height: 25);
         canvas.drawImageRect(
-          rocketSprite,
-          Rect.fromLTWH(0, 0, rocketSprite.width.toDouble(), rocketSprite.height.toDouble()),
+          shellSprite,
+          Rect.fromLTWH(0, 0, shellSprite.width.toDouble(), shellSprite.height.toDouble()),
           rocketRect,
           Paint()..filterQuality = FilterQuality.high,
         );
