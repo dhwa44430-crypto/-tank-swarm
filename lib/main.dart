@@ -80,7 +80,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   final Random rng = Random();
 
   late Tank player;
-  late ui.Image playerSprite;
+  late ui.Image playerBodySprite;
+  late ui.Image playerTurretSprite;
+  static const double playerSightRange = 420;
   final List<Tank> bots = [];
   final List<Orb> orbs = [];
   final List<Bullet> bullets = [];
@@ -92,7 +94,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
   @override
   Future<void> onLoad() async {
-    playerSprite = await images.load('tank_hull.png');
+    playerBodySprite = await images.load('1797608707479.png');
+    playerTurretSprite = await images.load('1797608712142.png');
     _resetGame();
   }
 
@@ -220,7 +223,24 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       if (moveDir.length > 0.1) {
         player.pos += moveDir * speed * dt;
         player.bodyAngle = atan2(moveDir.y, moveDir.x);
-        player.turretAngle = player.bodyAngle;
+      }
+
+      // البرج يستهدف أقرب دبابة معادية ضمن مجال الرؤية ويطلق تلقائياً.
+      Tank? visibleTarget;
+      var nearestEnemyDistance = playerSightRange;
+      for (final enemy in bots) {
+        final distance = enemy.pos.distanceTo(player.pos);
+        if (enemy.hp > 0 && distance < nearestEnemyDistance) {
+          nearestEnemyDistance = distance;
+          visibleTarget = enemy;
+        }
+      }
+      if (visibleTarget != null) {
+        final targetVector = visibleTarget.pos - player.pos;
+        final desiredAngle = atan2(targetVector.y, targetVector.x);
+        var angleDelta = (desiredAngle - player.turretAngle + pi) % (2 * pi) - pi;
+        player.turretAngle += angleDelta.clamp(-3.8 * dt, 3.8 * dt);
+        if (nearestEnemyDistance <= playerSightRange) _fire(player);
       }
       _clampToWorld(player);
       _collectOrbs(player);
@@ -406,26 +426,19 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     canvas.translate(t.pos.x, t.pos.y);
 
     if (t.isPlayer) {
-      // صورة اللاعب المرفوعة إلى assets/images/tank_hull.png
+      // جسم الدبابة يتحرك مع اتجاهها، والبرج يدور بصورة مستقلة نحو العدو.
+      final spriteSize = t.radius * 3.25;
+      final sourceBody = Rect.fromLTWH(0, 0, playerBodySprite.width.toDouble(), playerBodySprite.height.toDouble());
+      final destination = Rect.fromCenter(center: Offset.zero, width: spriteSize, height: spriteSize);
       canvas.save();
       canvas.rotate(t.bodyAngle);
-      final spriteWidth = t.radius * 2.6;
-      final spriteHeight = spriteWidth * playerSprite.height / playerSprite.width;
-      canvas.drawImageRect(
-        playerSprite,
-        Rect.fromLTWH(
-          0,
-          0,
-          playerSprite.width.toDouble(),
-          playerSprite.height.toDouble(),
-        ),
-        Rect.fromCenter(
-          center: Offset.zero,
-          width: spriteWidth,
-          height: spriteHeight,
-        ),
-        Paint()..filterQuality = FilterQuality.high,
-      );
+      canvas.drawImageRect(playerBodySprite, sourceBody, destination, Paint()..filterQuality = FilterQuality.high);
+      canvas.restore();
+
+      final sourceTurret = Rect.fromLTWH(0, 0, playerTurretSprite.width.toDouble(), playerTurretSprite.height.toDouble());
+      canvas.save();
+      canvas.rotate(t.turretAngle);
+      canvas.drawImageRect(playerTurretSprite, sourceTurret, destination, Paint()..filterQuality = FilterQuality.high);
       canvas.restore();
     } else {
       // هيكل البوتات
