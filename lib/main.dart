@@ -37,8 +37,21 @@ class Bullet {
   Vector2 vel;
   bool fromPlayer;
   double damage;
-  double life = 1.6;
-  Bullet(this.pos, this.vel, this.fromPlayer, this.damage);
+  double life = 3.0;
+  final bool isRocket;
+  double trailTimer = 0;
+  Bullet(this.pos, this.vel, this.fromPlayer, this.damage, {this.isRocket = false});
+}
+
+class EffectParticle {
+  Vector2 pos;
+  Vector2 vel;
+  Color color;
+  double life;
+  final double maxLife;
+  double radius;
+  EffectParticle(this.pos, this.vel, this.color, this.life, this.radius)
+      : maxLife = life;
 }
 
 class Tank {
@@ -52,6 +65,7 @@ class Tank {
   double maxHp;
   double fireCooldown = 0;
   bool isPlayer;
+  bool usesPlayerSkin;
   Color color;
   Vector2 aiTarget = Vector2.zero();
   double aiTimer = 0;
@@ -60,6 +74,7 @@ class Tank {
     required this.name,
     required this.pos,
     required this.isPlayer,
+    this.usesPlayerSkin = false,
     required this.color,
     this.mass = 20,
   })  : radius = 16 + sqrt(mass) * 1.4,
@@ -82,10 +97,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   late Tank player;
   late ui.Image playerBodySprite;
   late ui.Image playerTurretSprite;
+  late ui.Image rocketSprite;
   static const double playerSightRange = 420;
   final List<Tank> bots = [];
   final List<Orb> orbs = [];
   final List<Bullet> bullets = [];
+  final List<EffectParticle> effects = [];
 
   Vector2? dragStart;
   Vector2 moveDir = Vector2.zero();
@@ -96,6 +113,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   Future<void> onLoad() async {
     playerBodySprite = await images.load('1797608707479.png');
     playerTurretSprite = await images.load('1797608712142.png');
+    rocketSprite = await images.load('file_000000007d1881f4b02ac5a33a69a468.png');
     _resetGame();
   }
 
@@ -103,6 +121,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     bots.clear();
     orbs.clear();
     bullets.clear();
+    effects.clear();
     kills = 0;
     gameOver = false;
     moveDir = Vector2.zero();
@@ -139,6 +158,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           rng.nextDouble() * worldSize,
         ),
         isPlayer: false,
+        usesPlayerSkin: idx == 1,
         color: palette[idx % palette.length],
         mass: 15 + rng.nextDouble() * 45,
       ),
@@ -197,18 +217,22 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
   void _fire(Tank tank) {
     if (tank.fireCooldown > 0) return;
-    tank.fireCooldown = tank.isPlayer ? 0.28 : 0.65;
+    final launchesRocket = tank.isPlayer || tank.usesPlayerSkin;
+    // الصاروخ أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
+    tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
-    final speed = 460.0;
+    final speed = launchesRocket ? 285.0 : 460.0;
     final spawnPos = tank.pos + dir * (tank.radius + 10);
     bullets.add(
       Bullet(
         spawnPos,
         dir * speed,
         tank.isPlayer,
-        12 + tank.mass * 0.25,
+        launchesRocket ? 34 + tank.mass * 0.35 : 12 + tank.mass * 0.25,
+        isRocket: launchesRocket,
       ),
     );
+    if (launchesRocket) _rocketLaunchEffect(spawnPos, dir);
   }
 
   @override
@@ -297,11 +321,30 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       _collectOrbs(bot);
     }
 
-    // تحديث الطلقات والتصادم
+    // تحديث مؤثرات اللهب والدخان الأبيض
+    for (int i = effects.length - 1; i >= 0; i--) {
+      final p = effects[i];
+      p.pos += p.vel * dt;
+      p.vel *= pow(0.94, dt * 60).toDouble();
+      p.life -= dt;
+      p.radius += dt * (p.color == Colors.white ? 5 : 2);
+      if (p.life <= 0) effects.removeAt(i);
+    }
+
+    // تحديث الصواريخ والطلقات والتصادم
     for (int i = bullets.length - 1; i >= 0; i--) {
       final b = bullets[i];
       b.pos += b.vel * dt;
       b.life -= dt;
+      if (b.isRocket) {
+        b.trailTimer -= dt;
+        if (b.trailTimer <= 0) {
+          b.trailTimer = 0.055;
+          final back = b.vel.normalized();
+          _addParticle(b.pos - back * 13, -back * 20, Colors.white, 0.48, 4 + rng.nextDouble() * 3);
+          _addParticle(b.pos - back * 8, -back * 12, const Color(0xFFFFA726), 0.18, 3);
+        }
+      }
       if (b.life <= 0) {
         bullets.removeAt(i);
         continue;
@@ -312,6 +355,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         if (b.pos.distanceTo(player.pos) < player.radius) {
           player.hp -= b.damage;
           hit = true;
+          if (b.isRocket) _rocketImpactEffect(b.pos);
           if (player.hp <= 0) {
             _dropLoot(player.pos, player.mass);
             gameOver = true;
@@ -323,6 +367,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           if (b.pos.distanceTo(bot.pos) < bot.radius) {
             bot.hp -= b.damage;
             hit = true;
+            if (b.isRocket) _rocketImpactEffect(b.pos);
             if (bot.hp <= 0) {
               _dropLoot(bot.pos, bot.mass);
               bots.removeAt(j);
@@ -338,6 +383,42 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
     while (orbs.length < 180) {
       _spawnOrb();
+    }
+  }
+
+  void _addParticle(Vector2 pos, Vector2 velocity, Color color, double life, double radius) {
+    effects.add(EffectParticle(pos.clone(), velocity.clone(), color, life, radius));
+  }
+
+  void _rocketLaunchEffect(Vector2 pos, Vector2 dir) {
+    final back = -dir;
+    for (int i = 0; i < 9; i++) {
+      final spread = Vector2((rng.nextDouble() - 0.5) * 34, (rng.nextDouble() - 0.5) * 34);
+      _addParticle(pos + back * 10, back * (35 + rng.nextDouble() * 65) + spread,
+          i.isEven ? const Color(0xFFFF6D00) : const Color(0xFFFFD54F),
+          0.22 + rng.nextDouble() * 0.16, 3 + rng.nextDouble() * 4);
+    }
+    for (int i = 0; i < 5; i++) {
+      _addParticle(pos + back * 15, back * (12 + rng.nextDouble() * 24) +
+          Vector2((rng.nextDouble() - 0.5) * 18, (rng.nextDouble() - 0.5) * 18),
+          Colors.white, 0.38 + rng.nextDouble() * 0.2, 3 + rng.nextDouble() * 3);
+    }
+  }
+
+  void _rocketImpactEffect(Vector2 pos) {
+    // انفجار ناري قصير يتبعه دخان أبيض يتلاشى تدريجياً.
+    for (int i = 0; i < 22; i++) {
+      final angle = rng.nextDouble() * pi * 2;
+      final dir = Vector2(cos(angle), sin(angle));
+      _addParticle(pos, dir * (45 + rng.nextDouble() * 125),
+          i.isEven ? const Color(0xFFFF6D00) : const Color(0xFFFFD54F),
+          0.28 + rng.nextDouble() * 0.24, 4 + rng.nextDouble() * 5);
+    }
+    for (int i = 0; i < 14; i++) {
+      final angle = rng.nextDouble() * pi * 2;
+      final dir = Vector2(cos(angle), sin(angle));
+      _addParticle(pos, dir * (12 + rng.nextDouble() * 38),
+          Colors.white, 0.65 + rng.nextDouble() * 0.45, 5 + rng.nextDouble() * 6);
     }
   }
 
@@ -400,14 +481,37 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.drawCircle(Offset(o.pos.x, o.pos.y), 6, Paint()..color = o.color);
     }
 
-    // الطلقات
-    for (final b in bullets) {
+    // مؤثرات اللهب والدخان الأبيض خلف الصواريخ وعند الاصطدام.
+    for (final p in effects) {
+      final alpha = (p.life / p.maxLife).clamp(0.0, 1.0);
       canvas.drawCircle(
-        Offset(b.pos.x, b.pos.y),
-        5,
-        Paint()
-          ..color = b.fromPlayer ? const Color(0xFF4ADE80) : const Color(0xFFF97316),
+        Offset(p.pos.x, p.pos.y),
+        p.radius,
+        Paint()..color = p.color.withOpacity(alpha),
       );
+    }
+
+    // الصواريخ بصورتها المرفوعة، والطلقات العادية تبقى كما هي.
+    for (final b in bullets) {
+      if (b.isRocket) {
+        canvas.save();
+        canvas.translate(b.pos.x, b.pos.y);
+        canvas.rotate(atan2(b.vel.y, b.vel.x));
+        final rocketRect = Rect.fromCenter(center: Offset.zero, width: 58, height: 25);
+        canvas.drawImageRect(
+          rocketSprite,
+          Rect.fromLTWH(0, 0, rocketSprite.width.toDouble(), rocketSprite.height.toDouble()),
+          rocketRect,
+          Paint()..filterQuality = FilterQuality.high,
+        );
+        canvas.restore();
+      } else {
+        canvas.drawCircle(
+          Offset(b.pos.x, b.pos.y),
+          5,
+          Paint()..color = b.fromPlayer ? const Color(0xFF4ADE80) : const Color(0xFFF97316),
+        );
+      }
     }
 
     // الدبابات
@@ -426,7 +530,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     canvas.translate(t.pos.x, t.pos.y);
 
     // اللاعب وبوت واحد فقط (Bot 1) يستخدمان سكن الدبابة المرفوع.
-    if (t.isPlayer || t.name == 'Bot 1') {
+    if (t.isPlayer || t.usesPlayerSkin) {
       final spriteSize = t.radius * 3.25;
       final sourceBody = Rect.fromLTWH(
         0, 0,
