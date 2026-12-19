@@ -39,8 +39,10 @@ class Bullet {
   double damage;
   double life = 3.0;
   final bool isShell;
+  final bool isAltShell;
   double trailTimer = 0;
-  Bullet(this.pos, this.vel, this.fromPlayer, this.damage, {this.isShell = false});
+  Bullet(this.pos, this.vel, this.fromPlayer, this.damage,
+      {this.isShell = false, this.isAltShell = false});
 }
 
 class EffectParticle {
@@ -70,6 +72,7 @@ class Tank {
   double fireCooldown = 0;
   bool isPlayer;
   bool usesPlayerSkin;
+  bool usesSecondSkin;
   Color color;
   Vector2 aiTarget = Vector2.zero();
   double aiTimer = 0;
@@ -79,6 +82,7 @@ class Tank {
     required this.pos,
     required this.isPlayer,
     this.usesPlayerSkin = false,
+    this.usesSecondSkin = false,
     required this.color,
     this.mass = 20,
   })  : radius = 16 + sqrt(mass) * 1.4,
@@ -118,6 +122,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     playerBodySprite = await images.load('1797608707479.png');
     playerTurretSprite = await images.load('1797608712142.png');
     shellSprite = await images.load('file_000000007d1881f4b02ac5a33a69a468 (1).png');
+    secondBotBodySprite = await images.load('1797676984727.png');
+    secondBotTurretSprite = await images.load('1797676888994.png');
+    secondBotShellSprite = await images.load('1797677040587.png');
     _resetGame();
   }
 
@@ -163,6 +170,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         ),
         isPlayer: false,
         usesPlayerSkin: idx == 1,
+        usesSecondSkin: idx == 2,
         color: palette[idx % palette.length],
         mass: 15 + rng.nextDouble() * 45,
       ),
@@ -221,7 +229,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
   void _fire(Tank tank) {
     if (tank.fireCooldown > 0) return;
-    final launchesRocket = tank.isPlayer || tank.usesPlayerSkin;
+    final launchesRocket = tank.isPlayer || tank.usesPlayerSkin || tank.usesSecondSkin;
     // القذيفة أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
     tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
@@ -235,6 +243,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         tank.isPlayer,
         launchesRocket ? 34 + tank.mass * 0.35 : 12 + tank.mass * 0.25,
         isShell: launchesRocket,
+        isAltShell: tank.usesSecondSkin,
       ),
     );
     if (launchesRocket) _shellLaunchEffect(spawnPos, dir);
@@ -621,14 +630,15 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // القذائف بصورتها المرفوعة، والطلقات العادية تبقى كما هي.
     for (final b in bullets) {
       if (b.isShell) {
+        final projectileSprite = b.isAltShell ? secondBotShellSprite : shellSprite;
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
         canvas.rotate(atan2(b.vel.y, b.vel.x));
         // قذيفة صغيرة ونحيفة، واتجاهها مطابق لاتجاه فوهة المدفع.
         final rocketRect = Rect.fromCenter(center: Offset.zero, width: 30, height: 11);
         canvas.drawImageRect(
-          shellSprite,
-          Rect.fromLTWH(0, 0, shellSprite.width.toDouble(), shellSprite.height.toDouble()),
+          projectileSprite,
+          Rect.fromLTWH(0, 0, projectileSprite.width.toDouble(), projectileSprite.height.toDouble()),
           rocketRect,
           Paint()..filterQuality = FilterQuality.high,
         );
@@ -658,12 +668,14 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     canvas.translate(t.pos.x, t.pos.y);
 
     // اللاعب وبوت واحد فقط (Bot 1) يستخدمان سكن الدبابة المرفوع.
-    if (t.isPlayer || t.usesPlayerSkin) {
+    if (t.isPlayer || t.usesPlayerSkin || t.usesSecondSkin) {
       final spriteSize = t.radius * 3.25;
+      final bodySprite = t.usesSecondSkin ? secondBotBodySprite : playerBodySprite;
+      final turretSprite = t.usesSecondSkin ? secondBotTurretSprite : playerTurretSprite;
       final sourceBody = Rect.fromLTWH(
         0, 0,
-        playerBodySprite.width.toDouble(),
-        playerBodySprite.height.toDouble(),
+        bodySprite.width.toDouble(),
+        bodySprite.height.toDouble(),
       );
       final destination = Rect.fromCenter(
         center: Offset.zero,
@@ -674,7 +686,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.save();
       canvas.rotate(t.bodyAngle);
       canvas.drawImageRect(
-        playerBodySprite,
+        bodySprite,
         sourceBody,
         destination,
         Paint()..filterQuality = FilterQuality.high,
@@ -683,13 +695,13 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
       final sourceTurret = Rect.fromLTWH(
         0, 0,
-        playerTurretSprite.width.toDouble(),
-        playerTurretSprite.height.toDouble(),
+        turretSprite.width.toDouble(),
+        turretSprite.height.toDouble(),
       );
       canvas.save();
       canvas.rotate(t.turretAngle);
       canvas.drawImageRect(
-        playerTurretSprite,
+        turretSprite,
         sourceTurret,
         destination,
         Paint()..filterQuality = FilterQuality.high,
