@@ -251,7 +251,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final speed = launchesRocket ? 520.0 : 560.0;
     // اهتزاز بصري خفيف في مكان الدبابة عند الإطلاق، دون دفعها أو تحريك موقعها.
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
-    final spawnPos = tank.pos + dir * (tank.radius * 1.68);
+    final muzzleDistance = tank.usesThirdSkin ? tank.radius * 3.0 : tank.radius * 1.68;
+    final spawnPos = tank.pos + dir * muzzleDistance;
     bullets.add(
       Bullet(
         spawnPos,
@@ -664,7 +665,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             : (b.isAltShell ? secondBotShellSprite : shellSprite);
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
-        canvas.rotate(atan2(b.vel.y, b.vel.x));
+        canvas.rotate(atan2(b.vel.y, b.vel.x) + (b.isThirdShell ? pi / 2 : 0));
         // قذيفة صغيرة ونحيفة، واتجاهها مطابق لاتجاه فوهة المدفع.
         final rocketRect = Rect.fromCenter(center: Offset.zero, width: 30, height: 11);
         canvas.drawImageRect(
@@ -703,8 +704,84 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.translate(shakeOffset, 0);
     }
 
-    // اللاعب وبوت واحد فقط (Bot 1) يستخدمان سكن الدبابة المرفوع.
-    if (t.isPlayer || t.usesPlayerSkin || t.usesSecondSkin || t.usesThirdSkin) {
+    // السكن الثالث مرسوم باتجاه الأمام (أعلى الصورة)، مع تثبيت قاعدة البرج فوق فتحة جسم الدبابة.
+    if (t.usesThirdSkin) {
+      final bodyWidth = t.radius * 2.55;
+      final bodyHeight = t.radius * 3.35;
+      final bodyRect = Rect.fromCenter(
+        center: Offset.zero,
+        width: bodyWidth,
+        height: bodyHeight,
+      );
+      canvas.save();
+      canvas.rotate(t.bodyAngle + pi / 2);
+      canvas.drawImageRect(
+        thirdBotBodySprite,
+        Rect.fromLTWH(0, 0, thirdBotBodySprite.width.toDouble(), thirdBotBodySprite.height.toDouble()),
+        bodyRect,
+        Paint()..filterQuality = FilterQuality.high,
+      );
+      canvas.restore();
+
+      // قاعدة البرج تقع أسفل صورة البرج؛ نثبتها على مركز حلقة التثبيت،
+      // ونحافظ على نسبة أبعاد الصورة حتى لا تنضغط الفوهة أو تنحرف.
+      final turretWidth = t.radius * 1.75;
+      final turretHeight = t.radius * 4.25;
+      final turretRect = Rect.fromLTWH(
+        -turretWidth / 2,
+        -turretHeight,
+        turretWidth,
+        turretHeight,
+      );
+      canvas.save();
+      canvas.rotate(t.turretAngle + pi / 2);
+      canvas.drawImageRect(
+        thirdBotTurretSprite,
+        Rect.fromLTWH(0, 0, thirdBotTurretSprite.width.toDouble(), thirdBotTurretSprite.height.toDouble()),
+        turretRect,
+        Paint()..filterQuality = FilterQuality.high,
+      );
+      canvas.restore();
+    } else if (t.isPlayer || t.usesPlayerSkin || t.usesSecondSkin) {
+      final spriteSize = t.radius * 3.25;
+      final bodySprite = t.usesSecondSkin ? secondBotBodySprite : playerBodySprite;
+      final turretSprite = t.usesSecondSkin ? secondBotTurretSprite : playerTurretSprite;
+      final sourceBody = Rect.fromLTWH(
+        0, 0,
+        bodySprite.width.toDouble(),
+        bodySprite.height.toDouble(),
+      );
+      final destination = Rect.fromCenter(
+        center: Offset.zero,
+        width: spriteSize,
+        height: spriteSize,
+      );
+
+      canvas.save();
+      canvas.rotate(t.bodyAngle);
+      canvas.drawImageRect(
+        bodySprite,
+        sourceBody,
+        destination,
+        Paint()..filterQuality = FilterQuality.high,
+      );
+      canvas.restore();
+
+      final sourceTurret = Rect.fromLTWH(
+        0, 0,
+        turretSprite.width.toDouble(),
+        turretSprite.height.toDouble(),
+      );
+      canvas.save();
+      canvas.rotate(t.turretAngle);
+      canvas.drawImageRect(
+        turretSprite,
+        sourceTurret,
+        destination,
+        Paint()..filterQuality = FilterQuality.high,
+      );
+      canvas.restore();    } else {
+      // بقية البوتات تحتفظ بشكلها وألوانها المستقلة لتخصيص سكن لكل دبابة لاحقاً.
       final spriteSize = t.radius * 3.25;
       final bodySprite = t.usesThirdSkin
           ? thirdBotBodySprite
