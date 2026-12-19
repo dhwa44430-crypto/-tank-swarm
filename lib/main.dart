@@ -248,7 +248,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // حركة اللاعب
     if (player.hp > 0) {
       player.fireCooldown = max(0, player.fireCooldown - dt);
-      final speed = (150 - player.radius * 0.65).clamp(100, 150).toDouble();
+      const speed = 125.0;
       _moveTank(player, moveDir, speed, dt);
 
       // البرج يستهدف أقرب دبابة معادية ضمن مجال الرؤية ويطلق تلقائياً.
@@ -264,9 +264,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       if (visibleTarget != null) {
         final targetVector = visibleTarget.pos - player.pos;
         final desiredAngle = atan2(targetVector.y, targetVector.x);
-        var angleDelta = (desiredAngle - player.turretAngle + pi) % (2 * pi) - pi;
-        player.turretAngle += angleDelta.clamp(-3.8 * dt, 3.8 * dt).toDouble();
-        if (nearestEnemyDistance <= playerSightRange) _fire(player);
+        final aimed = _rotateTurretToward(player, desiredAngle, dt);
+        // لا تطلق القذيفة إلا بعد أن تصطف الفوهة فعلياً مع الهدف.
+        if (aimed && nearestEnemyDistance <= playerSightRange) _fire(player);
       }
       _clampToWorld(player);
       _collectOrbs(player);
@@ -301,7 +301,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
       final toTarget = bot.aiTarget - bot.pos;
       final dir = toTarget.length > 10 ? toTarget.normalized() : Vector2.zero();
-      final speed = (125 - bot.radius * 0.65).clamp(85, 125).toDouble();
+      const speed = 105.0;
       _moveTank(bot, dir, speed, dt);
 
       // تصويب وإطلاق نار نحو اللاعب إذا قريب
@@ -309,10 +309,15 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         final toPlayer = player.pos - bot.pos;
         final dist = toPlayer.length;
         if (dist < 420) {
-          bot.turretAngle = atan2(toPlayer.y, toPlayer.x);
-          if (dist < 300) _fire(bot);
+          final aimed = _rotateTurretToward(
+            bot,
+            atan2(toPlayer.y, toPlayer.x),
+            dt,
+          );
+          // البوت ينتظر اكتمال توجيه المدفع قبل إطلاق أول قذيفة.
+          if (dist < 300 && aimed) _fire(bot);
         } else {
-          bot.turretAngle = bot.bodyAngle;
+          _rotateTurretToward(bot, bot.bodyAngle, dt);
         }
       }
 
@@ -395,16 +400,15 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     }
   }
 
-  // حركة أرضية ثابتة: سرعة أقل، تماسك أعلى، وتوقف سريع بدون زحلقة.
-  // تستجيب الدبابة للاتجاه الجديد بسرعة مع بقاء التسارع والدوران تدريجيين.
+  // سرعة ثابتة لا تتغير مع نمو الدبابة، وتسارع وتباطؤ متساويان لكل الأحجام.
   void _moveTank(Tank tank, Vector2 direction, double maxSpeed, double dt) {
     final hasInput = direction.length > 0.1;
     final desiredVelocity = hasInput
         ? direction.normalized() * maxSpeed
         : Vector2.zero();
     final velocityDelta = desiredVelocity - tank.velocity;
-    final traction = (700 * sqrt(25 / tank.mass)).clamp(500, 850).toDouble();
-    final rate = hasInput ? traction : traction * 1.8;
+    const acceleration = 700.0;
+    final rate = hasInput ? acceleration : acceleration * 1.8;
     final maxVelocityChange = rate * dt;
 
     if (velocityDelta.length > maxVelocityChange) {
@@ -423,6 +427,18 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       tank.bodyAngle +=
           angleDelta.clamp(-turnRate * dt, turnRate * dt).toDouble();
     }
+  }
+
+  // تدوير الفوهة تدريجياً، وإرجاع true فقط عندما تصبح موجهة نحو الهدف.
+  bool _rotateTurretToward(Tank tank, double desiredAngle, double dt) {
+    final angleDelta =
+        (desiredAngle - tank.turretAngle + pi) % (2 * pi) - pi;
+    const turretTurnRate = 6.0;
+    tank.turretAngle +=
+        angleDelta.clamp(-turretTurnRate * dt, turretTurnRate * dt).toDouble();
+    final remaining =
+        (desiredAngle - tank.turretAngle + pi) % (2 * pi) - pi;
+    return remaining.abs() < 0.055;
   }
 
   void _addParticle(
