@@ -148,8 +148,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       mass: 25,
     );
 
-    for (int i = 0; i < 20; i++) {
-      _spawnBot(i + 1);
+    for (int i = 1; i <= 2; i++) {
+      _spawnBot(i);
     }
     for (int i = 0; i < 180; i++) {
       _spawnOrb();
@@ -396,9 +396,10 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             if (b.isShell) _shellImpactEffect(b.pos);
             if (bot.hp <= 0) {
               _dropLoot(bot.pos, bot.mass);
+              final replacementId = bot.usesSecondSkin ? 2 : 1;
               bots.removeAt(j);
               if (b.fromPlayer) kills++;
-              _spawnBot(rng.nextInt(999) + 10);
+              _spawnBot(replacementId);
             }
             break;
           }
