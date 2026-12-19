@@ -236,7 +236,10 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // القذيفة أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
     tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
-    final speed = launchesRocket ? 285.0 : 460.0;
+    final speed = launchesRocket ? 520.0 : 560.0;
+    // ارتداد قصير للخلف عند الإطلاق ليحاكي قوة دفع المدفع.
+    tank.pos -= dir * 4.0;
+    tank.velocity -= dir * 32.0;
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
     final spawnPos = tank.pos + dir * (tank.radius * 1.68);
     bullets.add(
