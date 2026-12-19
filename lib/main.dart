@@ -63,6 +63,8 @@ class Tank {
   double mass; // يمثل النمو/الطاقة
   double bodyAngle = 0;
   double turretAngle = 0;
+  // سرعة متراكمة حتى تتحرك الدبابة بثقل ولا تتوقف أو تنعطف فوراً.
+  Vector2 velocity = Vector2.zero();
   double hp;
   double maxHp;
   double fireCooldown = 0;
@@ -247,10 +249,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     if (player.hp > 0) {
       player.fireCooldown = max(0, player.fireCooldown - dt);
       final speed = (220 - player.radius * 1.4).clamp(95, 220).toDouble();
-      if (moveDir.length > 0.1) {
-        player.pos += moveDir * speed * dt;
-        player.bodyAngle = atan2(moveDir.y, moveDir.x);
-      }
+      _moveTank(player, moveDir, speed, dt);
 
       // البرج يستهدف أقرب دبابة معادية ضمن مجال الرؤية ويطلق تلقائياً.
       Tank? visibleTarget;
@@ -301,12 +300,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       }
 
       final toTarget = bot.aiTarget - bot.pos;
-      if (toTarget.length > 10) {
-        final dir = toTarget.normalized();
-        final speed = (180 - bot.radius * 1.2).clamp(80, 180).toDouble();
-        bot.pos += dir * speed * dt;
-        bot.bodyAngle = atan2(dir.y, dir.x);
-      }
+      final dir = toTarget.length > 10 ? toTarget.normalized() : Vector2.zero();
+      final speed = (180 - bot.radius * 1.2).clamp(80, 180).toDouble();
+      _moveTank(bot, dir, speed, dt);
 
       // تصويب وإطلاق نار نحو اللاعب إذا قريب
       if (player.hp > 0) {
@@ -396,6 +392,39 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
     while (orbs.length < 180) {
       _spawnOrb();
+    }
+  }
+
+  // تسارع تدريجي، انزلاق خفيف عند تغيير الاتجاه، وتباطؤ تدريجي عند ترك التحكم.
+  // كتلة الدبابة تؤثر على استجابتها، والدوران لا يتغير بشكل فوري.
+  void _moveTank(Tank tank, Vector2 direction, double maxSpeed, double dt) {
+    final hasInput = direction.length > 0.1;
+    final desiredVelocity = hasInput
+        ? direction.normalized() * maxSpeed
+        : Vector2.zero();
+    final velocityDelta = desiredVelocity - tank.velocity;
+    final acceleration =
+        (360 * sqrt(25 / tank.mass)).clamp(210, 460).toDouble();
+    final rate = hasInput ? acceleration : acceleration * 1.35;
+    final maxVelocityChange = rate * dt;
+
+    if (velocityDelta.length > maxVelocityChange) {
+      tank.velocity += velocityDelta.normalized() * maxVelocityChange;
+    } else {
+      tank.velocity = desiredVelocity;
+    }
+
+    tank.pos += tank.velocity * dt;
+
+    if (tank.velocity.length > 5) {
+      final targetAngle = atan2(tank.velocity.y, tank.velocity.x);
+      final angleDelta =
+          (targetAngle - tank.bodyAngle + pi) % (2 * pi) - pi;
+      final turnRate = (2.8 * (0.75 + tank.velocity.length / maxSpeed * 0.25))
+          .clamp(1.8, 3.2)
+          .toDouble();
+      tank.bodyAngle +=
+          angleDelta.clamp(-turnRate * dt, turnRate * dt).toDouble();
     }
   }
 
