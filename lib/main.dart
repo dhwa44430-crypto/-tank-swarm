@@ -283,6 +283,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         final aimed = _rotateTurretToward(player, desiredAngle, dt);
         // لا تطلق القذيفة إلا بعد أن تصطف الفوهة فعلياً مع الهدف.
         if (aimed && nearestEnemyDistance <= playerSightRange) _fire(player);
+      } else {
+        // عند اختفاء الهدف أو تدميره، تعود فوهة اللاعب إلى اتجاه مقدمة الدبابة.
+        _rotateTurretToward(player, player.bodyAngle, dt);
       }
       _clampToWorld(player);
       _collectOrbs(player);
@@ -325,14 +328,19 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       if (player.hp > 0) {
         final toPlayer = player.pos - bot.pos;
         final dist = toPlayer.length;
-        if (dist < 420) {
+        final halfScreenWidth = size.x / 2;
+        final halfScreenHeight = size.y / 2;
+        final playerIsVisible =
+            toPlayer.x.abs() <= halfScreenWidth + player.radius &&
+            toPlayer.y.abs() <= halfScreenHeight + player.radius;
+        if (playerIsVisible) {
           final aimed = _rotateTurretToward(
             bot,
             atan2(toPlayer.y, toPlayer.x),
             dt,
           );
-          // البوت ينتظر اكتمال توجيه المدفع قبل إطلاق أول قذيفة.
-          if (dist < 300 && aimed) _fire(bot);
+          // يطلق البوت بمجرد ظهور دبابة اللاعب على الشاشة وبعد اكتمال توجيه الفوهة.
+          if (aimed) _fire(bot);
         } else {
           _rotateTurretToward(bot, bot.bodyAngle, dt);
         }
@@ -677,7 +685,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     canvas.translate(t.pos.x, t.pos.y);
     if (t.fireShake > 0) {
       final shakeProgress = 0.12 - t.fireShake;
-      final shakeOffset = sin(shakeProgress * 95) * 1.4;
+      final shakeOffset = sin(shakeProgress * 32) * 0.65;
       canvas.translate(shakeOffset, 0);
     }
 
