@@ -736,12 +736,14 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       );
       canvas.restore();
 
-      // قاعدة البرج هي نقطة التثبيت: أسفل صورة البرج يقع تماماً على
-      // مركز الفتحة الدائرية في جسم الدبابة، وليس أسفلها.
-      // تقليل الارتفاع مع توسيع قاعدة البرج قليلاً حتى تغطي الفتحة.
-      final turretHeight = t.radius * 3.0;
-      final turretWidth = t.radius * 1.55;
-      final turretPivotY = turretHeight;
+      // محور دوران البرج عند مركز حلقته الدائرية (داخل الصورة قرب 80%
+      // من ارتفاعها)، وليس عند حافتها السفلية؛ بذلك تبقى القاعدة فوق فتحة
+      // الجسم وتغطيها أثناء دوران الفوهة.
+      // تكبير بسيط للفوهة فقط مع الحفاظ على نسبة أبعاد الصورة الأصلية.
+      final turretHeight = t.radius * 3.15;
+      final turretWidth = turretHeight *
+          (fourthBotTurretSprite.width / fourthBotTurretSprite.height);
+      final turretPivotY = turretHeight * 0.80;
       final turretRect = Rect.fromLTWH(
         -turretWidth / 2,
         -turretPivotY,
