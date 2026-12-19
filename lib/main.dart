@@ -459,7 +459,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   bool _rotateTurretToward(Tank tank, double desiredAngle, double dt) {
     final angleDelta =
         (desiredAngle - tank.turretAngle + pi) % (2 * pi) - pi;
-    const turretTurnRate = 6.0;
+    // دوران أهدأ للفوهة حتى يكون رجوعها للأمام أكثر واقعية.
+    const turretTurnRate = 4.2;
     tank.turretAngle +=
         angleDelta.clamp(-turretTurnRate * dt, turretTurnRate * dt).toDouble();
     final remaining =
