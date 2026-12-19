@@ -50,7 +50,9 @@ class EffectParticle {
   double life;
   final double maxLife;
   double radius;
-  EffectParticle(this.pos, this.vel, this.color, this.life, this.radius)
+  final bool isSmoke;
+  EffectParticle(this.pos, this.vel, this.color, this.life, this.radius,
+      {this.isSmoke = false})
       : maxLife = life;
 }
 
@@ -331,7 +333,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       p.pos += p.vel * dt;
       p.vel *= pow(0.94, dt * 60).toDouble();
       p.life -= dt;
-      p.radius += dt * (p.color == Colors.white ? 5 : 2);
+      p.radius += dt * (p.isSmoke ? 1.4 : 2);
       if (p.life <= 0) effects.removeAt(i);
     }
 
@@ -345,7 +347,14 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         if (b.trailTimer <= 0) {
           b.trailTimer = 0.055;
           final back = b.vel.normalized();
-          _addParticle(b.pos - back * 13, -back * 20, Colors.white, 0.48, 4 + rng.nextDouble() * 3);
+          _addParticle(
+            b.pos - back * 13,
+            -back * (5 + rng.nextDouble() * 7),
+            const Color(0xFFB8BEC5),
+            0.26 + rng.nextDouble() * 0.08,
+            1.8 + rng.nextDouble() * 1.2,
+            isSmoke: true,
+          );
           _addParticle(b.pos - back * 8, -back * 12, const Color(0xFFFFA726), 0.18, 3);
         }
       }
@@ -390,8 +399,22 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     }
   }
 
-  void _addParticle(Vector2 pos, Vector2 velocity, Color color, double life, double radius) {
-    effects.add(EffectParticle(pos.clone(), velocity.clone(), color, life, radius));
+  void _addParticle(
+    Vector2 pos,
+    Vector2 velocity,
+    Color color,
+    double life,
+    double radius, {
+    bool isSmoke = false,
+  }) {
+    effects.add(EffectParticle(
+      pos.clone(),
+      velocity.clone(),
+      color,
+      life,
+      radius,
+      isSmoke: isSmoke,
+    ));
   }
 
   void _shellLaunchEffect(Vector2 pos, Vector2 dir) {
@@ -402,10 +425,17 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           i.isEven ? const Color(0xFFFF6D00) : const Color(0xFFFFD54F),
           0.22 + rng.nextDouble() * 0.16, 3 + rng.nextDouble() * 4);
     }
-    for (int i = 0; i < 5; i++) {
-      _addParticle(pos + back * 15, back * (12 + rng.nextDouble() * 24) +
-          Vector2((rng.nextDouble() - 0.5) * 18, (rng.nextDouble() - 0.5) * 18),
-          Colors.white, 0.38 + rng.nextDouble() * 0.2, 3 + rng.nextDouble() * 3);
+    // نفثة دخان خفيفة جداً عند الفوهة، صغيرة وناعمة وليست دوائر واضحة.
+    for (int i = 0; i < 3; i++) {
+      _addParticle(
+        pos + back * 15,
+        back * (7 + rng.nextDouble() * 9) +
+            Vector2((rng.nextDouble() - 0.5) * 7, (rng.nextDouble() - 0.5) * 7),
+        const Color(0xFFB8BEC5),
+        0.22 + rng.nextDouble() * 0.10,
+        1.8 + rng.nextDouble() * 1.0,
+        isSmoke: true,
+      );
     }
   }
 
@@ -517,14 +547,33 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.drawCircle(Offset(o.pos.x, o.pos.y), 6, Paint()..color = o.color);
     }
 
-    // مؤثرات اللهب والدخان الأبيض خلف القذائف وعند الاصطدام.
+    // الدخان يرسم كنفثة بيضاوية ناعمة وشفافة، واللهب يبقى واضحاً وقصير المدة.
     for (final p in effects) {
       final alpha = (p.life / p.maxLife).clamp(0.0, 1.0);
-      canvas.drawCircle(
-        Offset(p.pos.x, p.pos.y),
-        p.radius,
-        Paint()..color = p.color.withOpacity(alpha),
-      );
+      if (p.isSmoke) {
+        final smokePaint = Paint()
+          ..color = p.color.withOpacity(alpha * 0.20)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5);
+        canvas.save();
+        canvas.translate(p.pos.x, p.pos.y);
+        final driftAngle = p.vel.length > 0.5 ? atan2(p.vel.y, p.vel.x) : 0.0;
+        canvas.rotate(driftAngle);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: p.radius * 3.2,
+            height: p.radius * 1.7,
+          ),
+          smokePaint,
+        );
+        canvas.restore();
+      } else {
+        canvas.drawCircle(
+          Offset(p.pos.x, p.pos.y),
+          p.radius,
+          Paint()..color = p.color.withOpacity(alpha),
+        );
+      }
     }
 
     // القذائف بصورتها المرفوعة، والطلقات العادية تبقى كما هي.
