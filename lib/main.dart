@@ -216,7 +216,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       _resetGame();
       return;
     }
-    _fire(player);
+    // الضغط على الشاشة لا يطلق؛ إطلاق اللاعب تلقائي فقط عند وجود عدو ضمن مجال الرؤية.
   }
 
   void _fire(Tank tank) {
