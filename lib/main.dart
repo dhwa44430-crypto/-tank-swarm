@@ -106,6 +106,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   late ui.Image playerBodySprite;
   late ui.Image playerTurretSprite;
   late ui.Image shellSprite;
+  late ui.Image secondBotBodySprite;
+  late ui.Image secondBotTurretSprite;
+  late ui.Image secondBotShellSprite;
   static const double playerSightRange = 420;
   final List<Tank> bots = [];
   final List<Orb> orbs = [];
