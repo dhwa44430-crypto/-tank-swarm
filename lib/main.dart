@@ -70,6 +70,7 @@ class Tank {
   double hp;
   double maxHp;
   double fireCooldown = 0;
+  double fireShake = 0;
   bool isPlayer;
   bool usesPlayerSkin;
   bool usesSecondSkin;
@@ -235,11 +236,10 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final launchesRocket = tank.isPlayer || tank.usesPlayerSkin || tank.usesSecondSkin;
     // القذيفة أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
     tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
+    tank.fireShake = 0.12;
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
     final speed = launchesRocket ? 520.0 : 560.0;
-    // ارتداد قصير للخلف عند الإطلاق ليحاكي قوة دفع المدفع.
-    tank.pos -= dir * 4.0;
-    tank.velocity -= dir * 32.0;
+    // اهتزاز بصري خفيف في مكان الدبابة عند الإطلاق، دون دفعها أو تحريك موقعها.
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
     final spawnPos = tank.pos + dir * (tank.radius * 1.68);
     bullets.add(
@@ -263,6 +263,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // حركة اللاعب
     if (player.hp > 0) {
       player.fireCooldown = max(0, player.fireCooldown - dt);
+      player.fireShake = max(0, player.fireShake - dt);
       const speed = 125.0;
       _moveTank(player, moveDir, speed, dt);
 
@@ -290,6 +291,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // تحديث البوتات
     for (final bot in bots) {
       bot.fireCooldown = max(0, bot.fireCooldown - dt);
+      bot.fireShake = max(0, bot.fireShake - dt);
       bot.aiTimer -= dt;
 
       if (bot.aiTimer <= 0) {
@@ -673,6 +675,11 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   void _drawTank(Canvas canvas, Tank t) {
     canvas.save();
     canvas.translate(t.pos.x, t.pos.y);
+    if (t.fireShake > 0) {
+      final shakeProgress = 0.12 - t.fireShake;
+      final shakeOffset = sin(shakeProgress * 95) * 1.4;
+      canvas.translate(shakeOffset, 0);
+    }
 
     // اللاعب وبوت واحد فقط (Bot 1) يستخدمان سكن الدبابة المرفوع.
     if (t.isPlayer || t.usesPlayerSkin || t.usesSecondSkin) {
