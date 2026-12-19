@@ -736,9 +736,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       );
       canvas.restore();
 
-      final turretHeight = t.radius * 4.6;
-      final turretWidth = turretHeight * 0.75;
-      final turretPivotY = turretHeight * 0.965;
+      // صغّر البرج وحافظ على نسبة الصورة الأصلية، وثبّت مركز قاعدة البرج
+      // فوق مركز فتحة التثبيت الدائرية في جسم الدبابة.
+      final turretHeight = t.radius * 3.25;
+      final turretWidth = turretHeight *
+          (fourthBotTurretSprite.width / fourthBotTurretSprite.height);
+      final turretPivotY = turretHeight * 0.875;
       final turretRect = Rect.fromLTWH(
         -turretWidth / 2,
         -turretPivotY,
