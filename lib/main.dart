@@ -781,49 +781,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         destination,
         Paint()..filterQuality = FilterQuality.high,
       );
-      canvas.restore();    } else {
-      // بقية البوتات تحتفظ بشكلها وألوانها المستقلة لتخصيص سكن لكل دبابة لاحقاً.
-      final spriteSize = t.radius * 3.25;
-      final bodySprite = t.usesThirdSkin
-          ? thirdBotBodySprite
-          : (t.usesSecondSkin ? secondBotBodySprite : playerBodySprite);
-      final turretSprite = t.usesThirdSkin
-          ? thirdBotTurretSprite
-          : (t.usesSecondSkin ? secondBotTurretSprite : playerTurretSprite);
-      final sourceBody = Rect.fromLTWH(
-        0, 0,
-        bodySprite.width.toDouble(),
-        bodySprite.height.toDouble(),
-      );
-      final destination = Rect.fromCenter(
-        center: Offset.zero,
-        width: spriteSize,
-        height: spriteSize,
-      );
-
-      canvas.save();
-      canvas.rotate(t.bodyAngle);
-      canvas.drawImageRect(
-        bodySprite,
-        sourceBody,
-        destination,
-        Paint()..filterQuality = FilterQuality.high,
-      );
-      canvas.restore();
-
-      final sourceTurret = Rect.fromLTWH(
-        0, 0,
-        turretSprite.width.toDouble(),
-        turretSprite.height.toDouble(),
-      );
-      canvas.save();
-      canvas.rotate(t.turretAngle);
-      canvas.drawImageRect(
-        turretSprite,
-        sourceTurret,
-        destination,
-        Paint()..filterQuality = FilterQuality.high,
-      );
       canvas.restore();
     } else {
       // بقية البوتات تحتفظ بشكلها وألوانها المستقلة لتخصيص سكن لكل دبابة لاحقاً.
