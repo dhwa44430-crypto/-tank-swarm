@@ -261,7 +261,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final speed = launchesRocket ? 520.0 : 560.0;
     // اهتزاز بصري خفيف في مكان الدبابة عند الإطلاق، دون دفعها أو تحريك موقعها.
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
-    final muzzleDistance = tank.usesFourthSkin ? tank.radius * 4.35 : (tank.usesThirdSkin ? tank.radius * 3.05 : tank.radius * 1.68);
+    final muzzleDistance = tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : tank.radius * 1.68);
     final spawnPos = tank.pos + dir * muzzleDistance;
     bullets.add(
       Bullet(
@@ -736,12 +736,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       );
       canvas.restore();
 
-      // صغّر البرج وحافظ على نسبة الصورة الأصلية، وثبّت مركز قاعدة البرج
-      // فوق مركز فتحة التثبيت الدائرية في جسم الدبابة.
-      final turretHeight = t.radius * 3.25;
-      final turretWidth = turretHeight *
-          (fourthBotTurretSprite.width / fourthBotTurretSprite.height);
-      final turretPivotY = turretHeight * 0.875;
+      // قاعدة البرج هي نقطة التثبيت: أسفل صورة البرج يقع تماماً على
+      // مركز الفتحة الدائرية في جسم الدبابة، وليس أسفلها.
+      // تقليل الارتفاع مع توسيع قاعدة البرج قليلاً حتى تغطي الفتحة.
+      final turretHeight = t.radius * 3.0;
+      final turretWidth = t.radius * 1.55;
+      final turretPivotY = turretHeight;
       final turretRect = Rect.fromLTWH(
         -turretWidth / 2,
         -turretPivotY,
