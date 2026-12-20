@@ -271,7 +271,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final speed = launchesRocket ? 520.0 : 560.0;
     // اهتزاز بصري خفيف في مكان الدبابة عند الإطلاق، دون دفعها أو تحريك موقعها.
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
-    final muzzleDistance = tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 2.65 : tank.radius * 1.68));
+    final muzzleDistance = tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 1.90 : tank.radius * 1.68));
     final spawnPos = tank.pos + dir * muzzleDistance;
     bullets.add(
       Bullet(
@@ -691,8 +691,11 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
         canvas.rotate(atan2(b.vel.y, b.vel.x) + ((b.isThirdShell || b.isFourthShell || b.isFifthShell) ? pi / 2 : 0));
-        // قذيفة صغيرة ونحيفة، واتجاهها مطابق لاتجاه فوهة المدفع.
-        final rocketRect = Rect.fromCenter(center: Offset.zero, width: 30, height: 11);
+        // قذيفة البوت الخامس صورة طولية؛ نحافظ على طولها حتى تظهر كصاروخ
+        // واضح بعد تدويرها باتجاه الإطلاق، ولا تتحول إلى نقطة صغيرة.
+        final rocketRect = b.isFifthShell
+            ? Rect.fromCenter(center: Offset.zero, width: 14, height: 42)
+            : Rect.fromCenter(center: Offset.zero, width: 30, height: 11);
         canvas.drawImageRect(
           projectileSprite,
           Rect.fromLTWH(0, 0, projectileSprite.width.toDouble(), projectileSprite.height.toDouble()),
@@ -755,17 +758,16 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       final turretHeight = t.radius * 2.90;
       final turretWidth = turretHeight *
           (fifthBotTurretSprite.width / fifthBotTurretSprite.height);
-      final turretPivotY = turretHeight * 0.965;
+      // مركز قاعدة البرج الدائرية في صورة السكن يقع عند 70% من ارتفاعها.
+      // نجعل هذه النقطة نفسها فوق مركز فتحة جسم الدبابة، بلا إزاحة.
+      final turretPivotY = turretHeight * 0.70;
       final turretRect = Rect.fromLTWH(
         -turretWidth / 2,
         -turretPivotY,
         turretWidth,
         turretHeight,
       );
-      final mountOffset = Vector2(-cos(t.bodyAngle), -sin(t.bodyAngle)) *
-          (t.radius * 0.20);
       canvas.save();
-      canvas.translate(mountOffset.x, mountOffset.y);
       canvas.rotate(t.turretAngle + pi / 2);
       canvas.drawImageRect(
         fifthBotTurretSprite,
