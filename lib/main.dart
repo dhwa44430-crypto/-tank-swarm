@@ -318,8 +318,11 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         // لا تطلق القذيفة إلا بعد أن تصطف الفوهة فعلياً مع الهدف.
         if (aimed && nearestEnemyDistance <= playerSightRange) _fire(player);
       } else {
-        // عند اختفاء الهدف أو تدميره، تعود فوهة اللاعب إلى اتجاه مقدمة الدبابة.
-        _rotateTurretToward(player, player.bodyAngle, dt);
+        // أثناء عدم وجود خصم، تعود فوهة اللاعب للأمام بهدوء وبسرعة منخفضة.
+        _rotateTurretToward(
+          player, player.bodyAngle, dt,
+          turnRate: 1.9,
+        );
       }
       _clampToWorld(player);
       _collectOrbs(player);
@@ -376,7 +379,11 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           // يطلق البوت بمجرد ظهور دبابة اللاعب على الشاشة وبعد اكتمال توجيه الفوهة.
           if (aimed) _fire(bot);
         } else {
-          _rotateTurretToward(bot, bot.bodyAngle, dt);
+          // رجوع هادئ للفوهة الأمامية للبوت، دون دوران مفاجئ.
+          _rotateTurretToward(
+            bot, bot.bodyAngle, dt,
+            turnRate: (bot.usesPlayerSkin ? 1.9 : 4.2),
+          );
         }
       }
 
@@ -490,13 +497,16 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   }
 
   // تدوير الفوهة تدريجياً، وإرجاع true فقط عندما تصبح موجهة نحو الهدف.
-  bool _rotateTurretToward(Tank tank, double desiredAngle, double dt) {
+  bool _rotateTurretToward(
+    Tank tank,
+    double desiredAngle,
+    double dt, {
+    double turnRate = 4.2,
+  }) {
     final angleDelta =
         (desiredAngle - tank.turretAngle + pi) % (2 * pi) - pi;
-    // دوران أهدأ للفوهة حتى يكون رجوعها للأمام أكثر واقعية.
-    const turretTurnRate = 4.2;
     tank.turretAngle +=
-        angleDelta.clamp(-turretTurnRate * dt, turretTurnRate * dt).toDouble();
+        angleDelta.clamp(-turnRate * dt, turnRate * dt).toDouble();
     final remaining =
         (desiredAngle - tank.turretAngle + pi) % (2 * pi) - pi;
     return remaining.abs() < 0.055;
@@ -560,14 +570,16 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   }
 
   double _tankCollisionRadius(Tank t) {
-    // سكن اللاعب وBot 1 أكبر بصرياً من نصف قطر الحركة، لذلك نطابق التصادم مع حجمهما.
-    return (t.isPlayer || t.usesPlayerSkin) ? t.radius * 1.55 : t.radius;
+    // نصف قطر التصادم يطابق الحواف المرئية للسكن الكبير، لا مركز الدبابة فقط.
+    // هذا يمنع مرور دبابة فوق أخرى بصرياً عند التلامس.
+    return (t.isPlayer || t.usesPlayerSkin) ? t.radius * 1.72 : t.radius * 1.12;
   }
 
   void _resolveTankCollisions() {
     final tanks = <Tank>[if (player.hp > 0) player, ...bots];
-    // أكثر من تمريرة حتى لا تبقى الدبابات متداخلة بعد تحريكها في الإطار نفسه.
-    for (int pass = 0; pass < 3; pass++) {
+    // تصحيح متكرر للتداخل حتى تتلامس الحواف فقط، مع إزالة سرعة الاندفاع
+    // باتجاه الدبابة الأخرى حتى لا تعود الدبابات للتراكب في الإطار التالي.
+    for (int pass = 0; pass < 7; pass++) {
       for (int i = 0; i < tanks.length; i++) {
         for (int j = i + 1; j < tanks.length; j++) {
           final a = tanks[i];
@@ -581,9 +593,20 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
               ? delta / distance
               : Vector2(1, 0);
           final overlap = minDistance - distance;
-          final push = normal * (overlap * 0.5 + 0.1);
-          a.pos -= push;
-          b.pos += push;
+          // توزيع الإزاحة بالتساوي كي تتصادم الدبابات من الجانبين.
+          final correction = normal * (overlap * 0.52 + 0.08);
+          a.pos -= correction;
+          b.pos += correction;
+
+          // أزل فقط مركبة السرعة المتجهة إلى داخل التصادم؛ تبقى الحركة
+          // الموازية للحافة ممكنة، فينزلقان بمحاذاة بعضهما بدلاً من التراكب.
+          final relativeVelocity = b.velocity - a.velocity;
+          final closingSpeed = relativeVelocity.dot(normal);
+          if (closingSpeed < 0) {
+            final impulse = normal * (closingSpeed * 0.5);
+            a.velocity += impulse;
+            b.velocity -= impulse;
+          }
           _clampToWorld(a);
           _clampToWorld(b);
         }
