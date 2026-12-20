@@ -921,6 +921,14 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         turretSprite.height.toDouble(),
       );
       canvas.save();
+      // تقديم برج دبابة اللاعب وBot 1 قليلاً باتجاه مقدمة الجسم
+      // حتى تغطي قاعدة البرج حواف فتحة التثبيت بالكامل.
+      if (t.isPlayer || t.usesPlayerSkin) {
+        canvas.translate(
+          cos(t.bodyAngle) * (t.radius * 0.24),
+          sin(t.bodyAngle) * (t.radius * 0.24),
+        );
+      }
       canvas.rotate(t.turretAngle);
       canvas.drawImageRect(
         turretSprite,
