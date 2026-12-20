@@ -327,7 +327,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final speed = launchesRocket ? 520.0 : 560.0;
     // اهتزاز بصري خفيف في مكان الدبابة عند الإطلاق، دون دفعها أو تحريك موقعها.
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
-    final muzzleDistance = tank.usesEighthSkin ? tank.radius * 1.75 : (tank.usesSeventhSkin ? tank.radius * 3.05 : (tank.usesSixthSkin ? tank.radius * 2.85 : (tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 1.90 : tank.radius * 1.68)))));
+    final muzzleDistance = tank.usesEighthSkin ? tank.radius * 1.95 : (tank.usesSeventhSkin ? tank.radius * 3.05 : (tank.usesSixthSkin ? tank.radius * 2.85 : (tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 1.90 : tank.radius * 1.68)))));
     final spawnPos = tank.pos + dir * muzzleDistance;
     bullets.add(
       Bullet(
@@ -476,13 +476,30 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             toPlayer.y.abs() <= halfScreenHeight + player.radius;
         if (playerIsVisible) {
           bot.turretInCombat = true;
-          final aimed = _rotateTurretToward(
-            bot,
-            atan2(toPlayer.y, toPlayer.x),
-            dt,
-          );
-          // يطلق البوت بمجرد ظهور دبابة اللاعب على الشاشة وبعد اكتمال توجيه الفوهة.
-          if (aimed) _fire(bot);
+          if (bot.usesEighthSkin) {
+            // العنكبوت يلف جسمه ووجهه نحو اللاعب؛ لا يملك برجاً منفصلاً.
+            final desiredAngle = atan2(toPlayer.y, toPlayer.x);
+            final angleDelta =
+                (desiredAngle - bot.bodyAngle + pi) % (2 * pi) - pi;
+            const spiderTurnRate = 6.5;
+            bot.bodyAngle +=
+                angleDelta.clamp(-spiderTurnRate * dt, spiderTurnRate * dt).toDouble();
+            bot.turretAngle = bot.bodyAngle;
+            // لا يطلق إلا عندما يصبح وجه العنكبوت ومقدمة جسمه باتجاه اللاعب.
+            if (angleDelta.abs() < 0.07) _fire(bot);
+          } else {
+            final aimed = _rotateTurretToward(
+              bot,
+              atan2(toPlayer.y, toPlayer.x),
+              dt,
+            );
+            // يطلق البوت بمجرد ظهور دبابة اللاعب على الشاشة وبعد اكتمال توجيه الفوهة.
+            if (aimed) _fire(bot);
+          }
+        } else if (bot.usesEighthSkin) {
+          // عند عدم وجود هدف، يبقى وجه العنكبوت باتجاه حركته للأمام.
+          bot.turretAngle = bot.bodyAngle;
+          bot.turretInCombat = false;
         } else if (bot.usesPlayerSkin && bot.turretInCombat) {
           // Bot 1 يشارك دبابتك نفس حركة الرجوع الهادئة بعد انتهاء القتال.
           final returned = _rotateTurretToward(
@@ -880,7 +897,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       final bodyWidth = bodyHeight * spiderSprite.width / spiderSprite.height;
       final spiderRect = Rect.fromCenter(center: Offset.zero, width: bodyWidth, height: bodyHeight);
       canvas.save();
-      canvas.rotate(t.turretAngle - pi / 2);
+      canvas.rotate(t.bodyAngle - pi / 2);
       canvas.drawImageRect(
         spiderSprite,
         Rect.fromLTWH(0, 0, spiderSprite.width.toDouble(), spiderSprite.height.toDouble()),
