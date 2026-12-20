@@ -83,6 +83,9 @@ class Tank {
   bool usesFourthSkin;
   bool usesFifthSkin;
   bool usesSixthSkin;
+  double sixthBlinkTimer = 3.0;
+  double sixthBlinkClosedTimer = 0;
+  bool sixthEyesClosed = false;
   Color color;
   Vector2 aiTarget = Vector2.zero();
   double aiTimer = 0;
@@ -134,6 +137,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   late ui.Image fifthBotShellSprite;
   late ui.Image sixthBotBodySprite;
   late ui.Image sixthBotTurretSprite;
+  late ui.Image sixthBotBodyClosedSprite;
+  late ui.Image sixthBotTurretClosedSprite;
   late ui.Image sixthBotShellSprite;
   static const double playerSightRange = 420;
   final List<Tank> bots = [];
@@ -165,6 +170,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     fifthBotShellSprite = await images.load('1797703785537.png');
     sixthBotBodySprite = await images.load('1797786325786.png');
     sixthBotTurretSprite = await images.load('1797786331710.png');
+    sixthBotBodyClosedSprite = await images.load('1797789424345.png');
+    sixthBotTurretClosedSprite = await images.load('1797789426292.png');
     sixthBotShellSprite = await images.load('1797786336825.png');
     _resetGame();
   }
@@ -350,6 +357,21 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     for (final bot in bots) {
       bot.fireCooldown = max(0, bot.fireCooldown - dt);
       bot.fireShake = max(0, bot.fireShake - dt);
+      if (bot.usesSixthSkin) {
+        if (bot.sixthEyesClosed) {
+          bot.sixthBlinkClosedTimer -= dt;
+          if (bot.sixthBlinkClosedTimer <= 0) {
+            bot.sixthEyesClosed = false;
+            bot.sixthBlinkTimer = 3.0;
+          }
+        } else {
+          bot.sixthBlinkTimer -= dt;
+          if (bot.sixthBlinkTimer <= 0) {
+            bot.sixthEyesClosed = true;
+            bot.sixthBlinkClosedTimer = 0.16;
+          }
+        }
+      }
       bot.aiTimer -= dt;
 
       if (bot.aiTimer <= 0) {
@@ -783,6 +805,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
     // السكن السادس: برج عظمي بقاعدة دائرية مثبتة في فتحة الجسم.
     if (t.usesSixthSkin) {
+      final bodySprite = t.sixthEyesClosed ? sixthBotBodyClosedSprite : sixthBotBodySprite;
+      final turretSprite = t.sixthEyesClosed ? sixthBotTurretClosedSprite : sixthBotTurretSprite;
       final bodyWidth = t.radius * 2.55;
       final bodyHeight = t.radius * 3.40;
       final bodyRect = Rect.fromCenter(
@@ -793,8 +817,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.save();
       canvas.rotate(t.bodyAngle + pi / 2);
       canvas.drawImageRect(
-        sixthBotBodySprite,
-        Rect.fromLTWH(0, 0, sixthBotBodySprite.width.toDouble(), sixthBotBodySprite.height.toDouble()),
+        bodySprite,
+        Rect.fromLTWH(0, 0, bodySprite.width.toDouble(), bodySprite.height.toDouble()),
         bodyRect,
         Paint()..filterQuality = FilterQuality.high,
       );
@@ -802,7 +826,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
       final turretHeight = t.radius * 3.35;
       final turretWidth = turretHeight *
-          (sixthBotTurretSprite.width / sixthBotTurretSprite.height);
+          (turretSprite.width / turretSprite.height);
       // نقطة دوران البرج عند مركز قاعدة السكن أسفل صورة المدفع؛
       // تثبيتها على مركز فتحة الجسم يمنع ظهور فتحة القاعدة أثناء الدوران.
       final turretPivotY = turretHeight * 0.70;
@@ -815,8 +839,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.save();
       canvas.rotate(t.turretAngle + pi / 2);
       canvas.drawImageRect(
-        sixthBotTurretSprite,
-        Rect.fromLTWH(0, 0, sixthBotTurretSprite.width.toDouble(), sixthBotTurretSprite.height.toDouble()),
+        turretSprite,
+        Rect.fromLTWH(0, 0, turretSprite.width.toDouble(), turretSprite.height.toDouble()),
         turretRect,
         Paint()..filterQuality = FilterQuality.high,
       );
