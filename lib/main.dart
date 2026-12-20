@@ -860,8 +860,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.drawImageRect(turretSprite, Rect.fromLTWH(0, 0, turretSprite.width.toDouble(), turretSprite.height.toDouble()), turretRect, Paint()..filterQuality = FilterQuality.high);
       canvas.restore();
     } else if (t.usesSixthSkin) {
-      // السكن السادس: برج عظمي بقاعدة دائرية مثبتة في فتحة الجسم.
-    if (t.usesSixthSkin) {
       final bodySprite = t.sixthEyesClosed ? sixthBotBodyClosedSprite : sixthBotBodySprite;
       final turretSprite = t.sixthEyesClosed ? sixthBotTurretClosedSprite : sixthBotTurretSprite;
       final bodyWidth = t.radius * 2.55;
