@@ -880,7 +880,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       final bodyWidth = bodyHeight * spiderSprite.width / spiderSprite.height;
       final spiderRect = Rect.fromCenter(center: Offset.zero, width: bodyWidth, height: bodyHeight);
       canvas.save();
-      canvas.rotate(t.turretAngle + pi / 2);
+      canvas.rotate(t.turretAngle - pi / 2);
       canvas.drawImageRect(
         spiderSprite,
         Rect.fromLTWH(0, 0, spiderSprite.width.toDouble(), spiderSprite.height.toDouble()),
