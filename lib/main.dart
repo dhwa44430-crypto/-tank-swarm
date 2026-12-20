@@ -184,11 +184,11 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     sixthBotBodyClosedSprite = await images.load('1797789424345.png');
     sixthBotTurretClosedSprite = await images.load('1797789426292.png');
     sixthBotShellSprite = await images.load('1797786336825.png');
-    seventhBotBodySprite = await images.load('1797788921685.png');
-    seventhBotBodyClosedSprite = await images.load('1797788926037.png');
-    seventhBotShellSprite = await images.load('1797790722586.png');
-    seventhBotTurretSprite = await images.load('1797790812399.png');
-    seventhBotTurretClosedSprite = await images.load('1797790824211.png');
+    seventhBotBodySprite = await images.load('1797790824211.png');
+    seventhBotBodyClosedSprite = await images.load('1797790812399.png');
+    seventhBotShellSprite = await images.load('1797788926037.png');
+    seventhBotTurretSprite = await images.load('1797788921685.png');
+    seventhBotTurretClosedSprite = await images.load('1797790722586.png');
     _resetGame();
   }
 
@@ -852,8 +852,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
       final turretHeight = t.radius * 3.35;
       final turretWidth = turretHeight * (turretSprite.width / turretSprite.height);
-      // نقطة دوران البرج عند 70% من ارتفاع الصورة لتطابق مركز فتحة الجسم.
-      final turretPivotY = turretHeight * 0.70;
+      // محور الدوران عند مركز قاعدة البرج الفعلية في الصورة، وليس أسفلها.
+      final turretPivotY = turretHeight * 0.60;
       final turretRect = Rect.fromLTWH(-turretWidth / 2, -turretPivotY, turretWidth, turretHeight);
       canvas.save();
       canvas.rotate(t.turretAngle + pi / 2);
