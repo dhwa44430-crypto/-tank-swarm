@@ -921,21 +921,32 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         turretSprite.height.toDouble(),
       );
       canvas.save();
-      // تقديم برج دبابة اللاعب وBot 1 قليلاً باتجاه مقدمة الجسم
-      // حتى تغطي قاعدة البرج حواف فتحة التثبيت بالكامل.
+      // صورة برج السكن الأول غير متمركزة: مركز القاعدة الدائرية عند
+      // 35.2% تقريباً من عرض الصورة، بينما فتحة جسم الدبابة في المنتصف.
+      // لذلك نزيح صورة البرج محلياً باتجاه الفوهة قبل رسمها، بعد تدويرها،
+      // حتى يبقى مركز القاعدة فوق فتحة الجسم مهما دار المدفع.
+      canvas.rotate(t.turretAngle);
       if (t.isPlayer || t.usesPlayerSkin) {
-        canvas.translate(
-          cos(t.bodyAngle) * (t.radius * 0.24),
-          sin(t.bodyAngle) * (t.radius * 0.24),
+        final basePivotOffset = spriteSize * 0.1484;
+        final turretWithCenteredBase = Rect.fromCenter(
+          center: Offset(basePivotOffset, 0),
+          width: spriteSize,
+          height: spriteSize,
+        );
+        canvas.drawImageRect(
+          turretSprite,
+          sourceTurret,
+          turretWithCenteredBase,
+          Paint()..filterQuality = FilterQuality.high,
+        );
+      } else {
+        canvas.drawImageRect(
+          turretSprite,
+          sourceTurret,
+          destination,
+          Paint()..filterQuality = FilterQuality.high,
         );
       }
-      canvas.rotate(t.turretAngle);
-      canvas.drawImageRect(
-        turretSprite,
-        sourceTurret,
-        destination,
-        Paint()..filterQuality = FilterQuality.high,
-      );
       canvas.restore();
     } else {
       // بقية البوتات تحتفظ بشكلها وألوانها المستقلة لتخصيص سكن لكل دبابة لاحقاً.
