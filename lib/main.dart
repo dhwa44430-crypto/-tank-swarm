@@ -74,6 +74,7 @@ class Tank {
   double maxHp;
   double fireCooldown = 0;
   double fireShake = 0;
+  bool turretInCombat = false;
   bool isPlayer;
   bool usesPlayerSkin;
   bool usesSecondSkin;
@@ -312,17 +313,22 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         }
       }
       if (visibleTarget != null) {
+        player.turretInCombat = true;
         final targetVector = visibleTarget.pos - player.pos;
         final desiredAngle = atan2(targetVector.y, targetVector.x);
         final aimed = _rotateTurretToward(player, desiredAngle, dt);
         // لا تطلق القذيفة إلا بعد أن تصطف الفوهة فعلياً مع الهدف.
         if (aimed && nearestEnemyDistance <= playerSightRange) _fire(player);
-      } else {
-        // أثناء عدم وجود خصم، تعود فوهة اللاعب للأمام بهدوء وبسرعة منخفضة.
-        _rotateTurretToward(
+      } else if (player.turretInCombat) {
+        // بعد القتال فقط ترجع الفوهة تدريجياً للأمام، ثم تثبت مع جسم الدبابة.
+        final returned = _rotateTurretToward(
           player, player.bodyAngle, dt,
           turnRate: 1.9,
         );
+        if (returned) player.turretInCombat = false;
+      } else {
+        // أثناء الحركة العادية تبقى الفوهة للأمام مع الجسم بلا تأخر أو اهتزاز.
+        player.turretAngle = player.bodyAngle;
       }
       _clampToWorld(player);
       _collectOrbs(player);
@@ -371,6 +377,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             toPlayer.x.abs() <= halfScreenWidth + player.radius &&
             toPlayer.y.abs() <= halfScreenHeight + player.radius;
         if (playerIsVisible) {
+          bot.turretInCombat = true;
           final aimed = _rotateTurretToward(
             bot,
             atan2(toPlayer.y, toPlayer.x),
@@ -378,12 +385,17 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           );
           // يطلق البوت بمجرد ظهور دبابة اللاعب على الشاشة وبعد اكتمال توجيه الفوهة.
           if (aimed) _fire(bot);
-        } else {
-          // رجوع هادئ للفوهة الأمامية للبوت، دون دوران مفاجئ.
-          _rotateTurretToward(
+        } else if (bot.usesPlayerSkin && bot.turretInCombat) {
+          // Bot 1 يشارك دبابتك نفس حركة الرجوع الهادئة بعد انتهاء القتال.
+          final returned = _rotateTurretToward(
             bot, bot.bodyAngle, dt,
-            turnRate: (bot.usesPlayerSkin ? 1.9 : 4.2),
+            turnRate: 1.9,
           );
+          if (returned) bot.turretInCombat = false;
+        } else if (bot.usesPlayerSkin) {
+          bot.turretAngle = bot.bodyAngle;
+        } else {
+          _rotateTurretToward(bot, bot.bodyAngle, dt);
         }
       }
 
