@@ -793,7 +793,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             : (b.isFourthShell
             ? fourthBotShellSprite
             : (b.isThirdShell ? thirdBotShellSprite
-                : (b.isAltShell ? secondBotShellSprite : shellSprite))));
+                : (b.isAltShell ? secondBotShellSprite : shellSprite)))));
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
         canvas.rotate(atan2(b.vel.y, b.vel.x) + ((b.isThirdShell || b.isFourthShell || b.isFifthShell || b.isSixthShell || b.isSeventhShell) ? pi / 2 : 0));
