@@ -168,6 +168,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   final List<ui.Image> eighthBotWalkFrames = [];
   final List<Duration> eighthBotFrameDurations = [];
   final List<ui.Image> ninthBotFrames = [];
+  final List<Duration> ninthBotFrameDurations = [];
   static const double playerSightRange = 420;
   final List<Tank> bots = [];
   final List<Orb> orbs = [];
@@ -208,14 +209,15 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     seventhBotTurretClosedSprite = await images.load('1797790722586.png');
     eighthBotShellSprite = await images.load('file_0000000069b08210bc9cac290979323e.png');
     ninthBotShellSprite = await _removeWhiteBackground(await images.load('1797864890867.jpg'));
-    final scorpionData = await rootBundle.load('assets/images/ezgif.com-gif-maker (1).gif');
+    final scorpionData = await rootBundle.load('assets/images/ezgif.com-remove-background.gif');
     final scorpionCodec = await ui.instantiateImageCodec(
       scorpionData.buffer.asUint8List(scorpionData.offsetInBytes, scorpionData.lengthInBytes),
     );
     for (var frame = 0; frame < scorpionCodec.frameCount; frame++) {
       final frameInfo = await scorpionCodec.getNextFrame();
-      ninthBotFrames.add(await _removeWhiteBackground(frameInfo.image));
-      frameInfo.image.dispose();
+      // الملف الجديد شفاف أصلاً؛ نحتفظ بإطاراته كما هي حتى لا نخسر الشفافية أو الجودة.
+      ninthBotFrames.add(frameInfo.image);
+      ninthBotFrameDurations.add(frameInfo.duration);
     }
     scorpionCodec.dispose();
     final spiderData = await rootBundle.load('assets/images/file_0000000017dc81f4b6edf8b6d1134315.gif');
@@ -447,14 +449,41 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     for (final bot in bots) {
       bot.fireCooldown = max(0, bot.fireCooldown - dt);
       bot.fireShake = max(0, bot.fireShake - dt);
-      if (bot.usesNinthSkin && bot.ninthFireTimer > 0) {
-        bot.ninthFireTimer = max(0, bot.ninthFireTimer - dt);
-        bot.ninthFrameTimer += dt;
-        if (bot.ninthFrameTimer >= 0.16) {
+      if (bot.usesNinthSkin && ninthBotFrames.isNotEmpty) {
+        if (bot.ninthFireTimer > 0) {
+          // إطارات نهاية الـGIF مخصصة لرفع الذيل وقت الإطلاق فقط.
+          bot.ninthFireTimer = max(0, bot.ninthFireTimer - dt);
+          bot.ninthFrameTimer += dt;
+          final fireStart = min(3, ninthBotFrames.length - 1);
+          final fireEnd = ninthBotFrames.length - 1;
+          final safeIndex = bot.ninthFrameIndex.clamp(fireStart, fireEnd);
+          final frameDuration = ninthBotFrameDurations[safeIndex].inMicroseconds > 0
+              ? ninthBotFrameDurations[safeIndex].inMicroseconds / 1000000.0
+              : 0.10;
+          if (bot.ninthFrameTimer >= frameDuration) {
+            bot.ninthFrameTimer -= frameDuration;
+            bot.ninthFrameIndex = safeIndex >= fireEnd ? fireStart : safeIndex + 1;
+          }
+          if (bot.ninthFireTimer <= 0) {
+            bot.ninthFrameIndex = 0;
+            bot.ninthFrameTimer = 0;
+          }
+        } else if (bot.velocity.length > 8) {
+          // أول ثلاثة إطارات تحرّك الأرجل بالتناوب أثناء المشي، بدلاً من انزلاق صورة ثابتة.
+          bot.ninthFrameTimer += dt;
+          final walkEnd = min(2, ninthBotFrames.length - 1);
+          final safeIndex = bot.ninthFrameIndex.clamp(0, walkEnd);
+          final frameDuration = ninthBotFrameDurations[safeIndex].inMicroseconds > 0
+              ? ninthBotFrameDurations[safeIndex].inMicroseconds / 1000000.0
+              : 0.10;
+          if (bot.ninthFrameTimer >= frameDuration) {
+            bot.ninthFrameTimer -= frameDuration;
+            bot.ninthFrameIndex = safeIndex >= walkEnd ? 0 : safeIndex + 1;
+          }
+        } else {
+          bot.ninthFrameIndex = 0;
           bot.ninthFrameTimer = 0;
-          bot.ninthFrameIndex = bot.ninthFrameIndex == 3 ? 4 : 3;
         }
-        if (bot.ninthFireTimer <= 0) bot.ninthFrameIndex = 0;
       }
       if (bot.usesSixthSkin) {
         if (bot.sixthEyesClosed) {
@@ -680,7 +709,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       final targetAngle = atan2(tank.velocity.y, tank.velocity.x);
       final angleDelta =
           (targetAngle - tank.bodyAngle + pi) % (2 * pi) - pi;
-      const turnRate = 5.5;
+      final turnRate = tank.usesNinthSkin ? 12.0 : 5.5;
       tank.bodyAngle +=
           angleDelta.clamp(-turnRate * dt, turnRate * dt).toDouble();
     }
@@ -959,9 +988,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
     // السكن التاسع: عقرب حربي من الأعلى؛ لا يتحرك ذيله إلا أثناء الإطلاق.
     if (t.usesNinthSkin && ninthBotFrames.isNotEmpty) {
-      final frameIndex = t.ninthFireTimer > 0
-          ? (t.ninthFrameIndex == 4 ? 4 : 3)
-          : 0;
+      final frameIndex = t.ninthFrameIndex.clamp(0, ninthBotFrames.length - 1);
       final scorpionSprite = ninthBotFrames[frameIndex];
       final spriteSize = t.radius * 3.8;
       final scorpionRect = Rect.fromCenter(
