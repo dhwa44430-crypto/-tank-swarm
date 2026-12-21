@@ -298,10 +298,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     bots.add(
       Tank(
         name: 'Bot $idx',
-        pos: Vector2(
-          rng.nextDouble() * worldSize,
-          rng.nextDouble() * worldSize,
-        ),
+        pos: idx == 10
+            ? player.pos + Vector2(min(size.x * 0.28, 300.0), 0)
+            : Vector2(
+                rng.nextDouble() * worldSize,
+                rng.nextDouble() * worldSize,
+              ),
         isPlayer: false,
         usesPlayerSkin: idx == 1,
         usesSecondSkin: idx == 2,
@@ -683,7 +685,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             if (b.isShell) _shellImpactEffect(b.pos);
             if (bot.hp <= 0) {
               _dropLoot(bot.pos, bot.mass);
-              final replacementId = bot.usesEighthSkin ? 8 : (bot.usesSeventhSkin ? 7 : (bot.usesSixthSkin ? 6 : (bot.usesFifthSkin ? 5 : (bot.usesFourthSkin ? 4 : (bot.usesThirdSkin ? 3 : (bot.usesSecondSkin ? 2 : 1))))));
+              final replacementId = bot.usesTenthSkin ? 10 : (bot.usesNinthSkin ? 9 : (bot.usesEighthSkin ? 8 : (bot.usesSeventhSkin ? 7 : (bot.usesSixthSkin ? 6 : (bot.usesFifthSkin ? 5 : (bot.usesFourthSkin ? 4 : (bot.usesThirdSkin ? 3 : (bot.usesSecondSkin ? 2 : 1))))))));
               bots.removeAt(j);
               if (b.fromPlayer) kills++;
               _spawnBot(replacementId);
