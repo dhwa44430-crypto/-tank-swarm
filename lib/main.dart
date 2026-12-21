@@ -363,7 +363,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     if (tank.fireCooldown > 0) return;
     final launchesRocket = tank.isPlayer || tank.usesPlayerSkin || tank.usesSecondSkin || tank.usesThirdSkin || tank.usesFourthSkin || tank.usesFifthSkin || tank.usesSixthSkin || tank.usesSeventhSkin || tank.usesEighthSkin || tank.usesNinthSkin;
     // القذيفة أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
-    tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
+    tank.fireCooldown = tank.usesNinthSkin ? 0.55 : (launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65));
     tank.fireShake = 0.12;
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
     final speed = launchesRocket ? 520.0 : 560.0;
@@ -372,8 +372,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final muzzleDistance = tank.usesNinthSkin ? tank.radius * 1.85 : (tank.usesEighthSkin ? tank.radius * 1.95 : (tank.usesSeventhSkin ? tank.radius * 3.05 : (tank.usesSixthSkin ? tank.radius * 2.85 : (tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 1.90 : tank.radius * 1.68))))));
     final spawnPos = tank.usesNinthSkin
         ? tank.pos + Vector2(
-            cos(tank.bodyAngle + pi / 2),
-            sin(tank.bodyAngle + pi / 2),
+            cos(tank.bodyAngle + pi),
+            sin(tank.bodyAngle + pi),
           ) * (tank.radius * 1.72)
         : tank.pos + dir * muzzleDistance;
     if (tank.usesNinthSkin) {
@@ -570,12 +570,13 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             final desiredAngle = atan2(toPlayer.y, toPlayer.x);
             final angleDelta =
                 (desiredAngle - bot.bodyAngle + pi) % (2 * pi) - pi;
-            const creatureTurnRate = 6.5;
+            final creatureTurnRate = bot.usesNinthSkin ? 10.0 : 6.5;
             bot.bodyAngle +=
                 angleDelta.clamp(-creatureTurnRate * dt, creatureTurnRate * dt).toDouble();
             bot.turretAngle = bot.bodyAngle;
-            // العقرب يرفع ذيله فقط عند إطلاق القذيفة.
-            if (angleDelta.abs() < 0.07) _fire(bot);
+            // العقرب يطلق فور دخوله مجال رؤية اللاعب بعد توجيه جسمه للهدف.
+            final firingAlignment = bot.usesNinthSkin ? 0.16 : 0.07;
+            if (angleDelta.abs() < firingAlignment) _fire(bot);
           } else {
             final aimed = _rotateTurretToward(
               bot,
