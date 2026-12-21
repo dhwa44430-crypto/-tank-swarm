@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flame/components.dart';
@@ -206,14 +207,15 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     seventhBotTurretSprite = await images.load('1797788921685.png');
     seventhBotTurretClosedSprite = await images.load('1797790722586.png');
     eighthBotShellSprite = await images.load('file_0000000069b08210bc9cac290979323e.png');
-    ninthBotShellSprite = await images.load('1797864890867.jpg');
+    ninthBotShellSprite = await _removeWhiteBackground(await images.load('1797864890867.jpg'));
     final scorpionData = await rootBundle.load('assets/images/ezgif.com-gif-maker (1).gif');
     final scorpionCodec = await ui.instantiateImageCodec(
       scorpionData.buffer.asUint8List(scorpionData.offsetInBytes, scorpionData.lengthInBytes),
     );
     for (var frame = 0; frame < scorpionCodec.frameCount; frame++) {
       final frameInfo = await scorpionCodec.getNextFrame();
-      ninthBotFrames.add(frameInfo.image);
+      ninthBotFrames.add(await _removeWhiteBackground(frameInfo.image));
+      frameInfo.image.dispose();
     }
     scorpionCodec.dispose();
     final spiderData = await rootBundle.load('assets/images/file_0000000017dc81f4b6edf8b6d1134315.gif');
@@ -227,6 +229,25 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     }
     spiderCodec.dispose();
     _resetGame();
+  }
+
+  Future<ui.Image> _removeWhiteBackground(ui.Image source) async {
+    final data = await source.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final bytes = data!.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    for (int i = 0; i < bytes.length; i += 4) {
+      if (bytes[i] >= 250 && bytes[i + 1] >= 250 && bytes[i + 2] >= 250) {
+        bytes[i + 3] = 0;
+      }
+    }
+    final completer = Completer<ui.Image>();
+    ui.decodeImageFromPixels(
+      bytes,
+      source.width,
+      source.height,
+      ui.PixelFormat.rgba8888,
+      completer.complete,
+    );
+    return completer.future;
   }
 
   void _resetGame() {
@@ -347,7 +368,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // اهتزاز بصري خفيف في مكان الدبابة عند الإطلاق، دون دفعها أو تحريك موقعها.
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
     final muzzleDistance = tank.usesNinthSkin ? tank.radius * 1.85 : (tank.usesEighthSkin ? tank.radius * 1.95 : (tank.usesSeventhSkin ? tank.radius * 3.05 : (tank.usesSixthSkin ? tank.radius * 2.85 : (tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 1.90 : tank.radius * 1.68))))));
-    final spawnPos = tank.pos + dir * muzzleDistance;
+    final spawnPos = tank.usesNinthSkin
+        ? tank.pos + Vector2(
+            cos(tank.bodyAngle + pi / 2),
+            sin(tank.bodyAngle + pi / 2),
+          ) * (tank.radius * 1.72)
+        : tank.pos + dir * muzzleDistance;
     if (tank.usesNinthSkin) {
       tank.ninthFireTimer = 0.52;
       tank.ninthFrameTimer = 0;
@@ -934,7 +960,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // السكن التاسع: عقرب حربي من الأعلى؛ لا يتحرك ذيله إلا أثناء الإطلاق.
     if (t.usesNinthSkin && ninthBotFrames.isNotEmpty) {
       final frameIndex = t.ninthFireTimer > 0
-          ? t.ninthFrameIndex.clamp(3, 4)
+          ? (t.ninthFrameIndex == 4 ? 4 : 3)
           : 0;
       final scorpionSprite = ninthBotFrames[frameIndex];
       final spriteSize = t.radius * 3.8;
