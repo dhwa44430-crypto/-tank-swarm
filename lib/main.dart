@@ -517,10 +517,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
                 .toDouble();
             bot.turretAngle = bot.bodyAngle + pi / 2;
             if (angleDelta.abs() < 0.07) _fire(bot);
-          } else if (bot.usesNinthSkin) {
-          bot.turretAngle = bot.bodyAngle + pi / 2;
-          bot.turretInCombat = false;
-        } else if (bot.usesEighthSkin) {
+          } else if (bot.usesEighthSkin) {
             // العنكبوت يلف جسمه ووجهه نحو اللاعب؛ لا يملك برجاً منفصلاً.
             final desiredAngle = atan2(toPlayer.y, toPlayer.x);
             final angleDelta =
@@ -540,6 +537,10 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             // يطلق البوت بمجرد ظهور دبابة اللاعب على الشاشة وبعد اكتمال توجيه الفوهة.
             if (aimed) _fire(bot);
           }
+        } else if (bot.usesNinthSkin) {
+          // خارج القتال يبقى سلاح الروبوت بمحاذاة اتجاه حركته.
+          bot.turretAngle = bot.bodyAngle + pi / 2;
+          bot.turretInCombat = false;
         } else if (bot.usesEighthSkin) {
           // عند عدم وجود هدف، يبقى وجه العنكبوت باتجاه حركته للأمام.
           bot.turretAngle = bot.bodyAngle;
