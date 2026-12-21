@@ -46,9 +46,10 @@ class Bullet {
   final bool isSixthShell;
   final bool isSeventhShell;
   final bool isEighthShell;
+  final bool isNinthShell;
   double trailTimer = 0;
   Bullet(this.pos, this.vel, this.fromPlayer, this.damage,
-      {this.isShell = false, this.isAltShell = false, this.isThirdShell = false, this.isFourthShell = false, this.isFifthShell = false, this.isSixthShell = false, this.isSeventhShell = false, this.isEighthShell = false});
+      {this.isShell = false, this.isAltShell = false, this.isThirdShell = false, this.isFourthShell = false, this.isFifthShell = false, this.isSixthShell = false, this.isSeventhShell = false, this.isEighthShell = false, this.isNinthShell = false});
 }
 
 class EffectParticle {
@@ -87,8 +88,12 @@ class Tank {
   bool usesSixthSkin;
   bool usesSeventhSkin;
   bool usesEighthSkin;
+  bool usesNinthSkin;
   int eighthFrameIndex = 0;
   double eighthFrameTimer = 0;
+  int ninthFrameIndex = 0;
+  double ninthFrameTimer = 0;
+  double ninthFireTimer = 0;
   double sixthBlinkTimer = 3.0;
   double sixthBlinkClosedTimer = 0;
   bool sixthEyesClosed = false;
@@ -111,6 +116,7 @@ class Tank {
     this.usesSixthSkin = false,
     this.usesSeventhSkin = false,
     this.usesEighthSkin = false,
+    this.usesNinthSkin = false,
     required this.color,
     this.mass = 20,
   })  : radius = 16 + sqrt(mass) * 1.4,
@@ -157,8 +163,10 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   late ui.Image seventhBotTurretClosedSprite;
   late ui.Image seventhBotShellSprite;
   late ui.Image eighthBotShellSprite;
+  late ui.Image ninthBotShellSprite;
   final List<ui.Image> eighthBotWalkFrames = [];
   final List<Duration> eighthBotFrameDurations = [];
+  final List<ui.Image> ninthBotFrames = [];
   static const double playerSightRange = 420;
   final List<Tank> bots = [];
   final List<Orb> orbs = [];
@@ -198,6 +206,16 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     seventhBotTurretSprite = await images.load('1797788921685.png');
     seventhBotTurretClosedSprite = await images.load('1797790722586.png');
     eighthBotShellSprite = await images.load('file_0000000069b08210bc9cac290979323e.png');
+    ninthBotShellSprite = await images.load('1797864890867.jpg');
+    final scorpionData = await rootBundle.load('assets/images/ezgif.com-gif-maker (1).gif');
+    final scorpionCodec = await ui.instantiateImageCodec(
+      scorpionData.buffer.asUint8List(scorpionData.offsetInBytes, scorpionData.lengthInBytes),
+    );
+    for (var frame = 0; frame < scorpionCodec.frameCount; frame++) {
+      final frameInfo = await scorpionCodec.getNextFrame();
+      ninthBotFrames.add(frameInfo.image);
+    }
+    scorpionCodec.dispose();
     final spiderData = await rootBundle.load('assets/images/file_0000000017dc81f4b6edf8b6d1134315.gif');
     final spiderCodec = await ui.instantiateImageCodec(
       spiderData.buffer.asUint8List(spiderData.offsetInBytes, spiderData.lengthInBytes),
@@ -228,7 +246,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       mass: 25,
     );
 
-    for (int i = 1; i <= 8; i++) {
+    for (int i = 1; i <= 9; i++) {
       _spawnBot(i);
     }
     for (int i = 0; i < 180; i++) {
@@ -261,6 +279,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         usesSixthSkin: idx == 6,
         usesSeventhSkin: idx == 7,
         usesEighthSkin: idx == 8,
+        usesNinthSkin: idx == 9,
         color: palette[(idx - 1) % palette.length],
         mass: 15 + rng.nextDouble() * 45,
       ),
@@ -319,7 +338,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
   void _fire(Tank tank) {
     if (tank.fireCooldown > 0) return;
-    final launchesRocket = tank.isPlayer || tank.usesPlayerSkin || tank.usesSecondSkin || tank.usesThirdSkin || tank.usesFourthSkin || tank.usesFifthSkin || tank.usesSixthSkin || tank.usesSeventhSkin || tank.usesEighthSkin;
+    final launchesRocket = tank.isPlayer || tank.usesPlayerSkin || tank.usesSecondSkin || tank.usesThirdSkin || tank.usesFourthSkin || tank.usesFifthSkin || tank.usesSixthSkin || tank.usesSeventhSkin || tank.usesEighthSkin || tank.usesNinthSkin;
     // القذيفة أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
     tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
     tank.fireShake = 0.12;
@@ -327,8 +346,13 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final speed = launchesRocket ? 520.0 : 560.0;
     // اهتزاز بصري خفيف في مكان الدبابة عند الإطلاق، دون دفعها أو تحريك موقعها.
     // تخرج القذيفة من مقدمة فوهة المدفع، وليس من مركز الدبابة.
-    final muzzleDistance = tank.usesEighthSkin ? tank.radius * 1.95 : (tank.usesSeventhSkin ? tank.radius * 3.05 : (tank.usesSixthSkin ? tank.radius * 2.85 : (tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 1.90 : tank.radius * 1.68)))));
+    final muzzleDistance = tank.usesNinthSkin ? tank.radius * 1.85 : (tank.usesEighthSkin ? tank.radius * 1.95 : (tank.usesSeventhSkin ? tank.radius * 3.05 : (tank.usesSixthSkin ? tank.radius * 2.85 : (tank.usesFourthSkin ? tank.radius * 2.95 : (tank.usesThirdSkin ? tank.radius * 3.05 : (tank.usesFifthSkin ? tank.radius * 1.90 : tank.radius * 1.68))))));
     final spawnPos = tank.pos + dir * muzzleDistance;
+    if (tank.usesNinthSkin) {
+      tank.ninthFireTimer = 0.52;
+      tank.ninthFrameTimer = 0;
+      tank.ninthFrameIndex = 3;
+    }
     bullets.add(
       Bullet(
         spawnPos,
@@ -343,6 +367,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         isSixthShell: tank.usesSixthSkin,
         isSeventhShell: tank.usesSeventhSkin,
         isEighthShell: tank.usesEighthSkin,
+        isNinthShell: tank.usesNinthSkin,
       ),
     );
     if (launchesRocket) _shellLaunchEffect(spawnPos, dir);
@@ -396,6 +421,15 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     for (final bot in bots) {
       bot.fireCooldown = max(0, bot.fireCooldown - dt);
       bot.fireShake = max(0, bot.fireShake - dt);
+      if (bot.usesNinthSkin && bot.ninthFireTimer > 0) {
+        bot.ninthFireTimer = max(0, bot.ninthFireTimer - dt);
+        bot.ninthFrameTimer += dt;
+        if (bot.ninthFrameTimer >= 0.16) {
+          bot.ninthFrameTimer = 0;
+          bot.ninthFrameIndex = bot.ninthFrameIndex == 3 ? 4 : 3;
+        }
+        if (bot.ninthFireTimer <= 0) bot.ninthFrameIndex = 0;
+      }
       if (bot.usesSixthSkin) {
         if (bot.sixthEyesClosed) {
           bot.sixthBlinkClosedTimer -= dt;
@@ -476,16 +510,16 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             toPlayer.y.abs() <= halfScreenHeight + player.radius;
         if (playerIsVisible) {
           bot.turretInCombat = true;
-          if (bot.usesEighthSkin) {
-            // العنكبوت يلف جسمه ووجهه نحو اللاعب؛ لا يملك برجاً منفصلاً.
+          if (bot.usesEighthSkin || bot.usesNinthSkin) {
+            // العنكبوت والعقرب يوجهان الجسم كاملاً نحو اللاعب؛ لا يملكان برجاً منفصلاً.
             final desiredAngle = atan2(toPlayer.y, toPlayer.x);
             final angleDelta =
                 (desiredAngle - bot.bodyAngle + pi) % (2 * pi) - pi;
-            const spiderTurnRate = 6.5;
+            const creatureTurnRate = 6.5;
             bot.bodyAngle +=
-                angleDelta.clamp(-spiderTurnRate * dt, spiderTurnRate * dt).toDouble();
+                angleDelta.clamp(-creatureTurnRate * dt, creatureTurnRate * dt).toDouble();
             bot.turretAngle = bot.bodyAngle;
-            // لا يطلق إلا عندما يصبح وجه العنكبوت ومقدمة جسمه باتجاه اللاعب.
+            // العقرب يرفع ذيله فقط عند إطلاق القذيفة.
             if (angleDelta.abs() < 0.07) _fire(bot);
           } else {
             final aimed = _rotateTurretToward(
@@ -496,8 +530,11 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             // يطلق البوت بمجرد ظهور دبابة اللاعب على الشاشة وبعد اكتمال توجيه الفوهة.
             if (aimed) _fire(bot);
           }
-        } else if (bot.usesEighthSkin) {
-          // عند عدم وجود هدف، يبقى وجه العنكبوت باتجاه حركته للأمام.
+        } else if (bot.usesEighthSkin || bot.usesNinthSkin) {
+          // عند عدم وجود هدف، يواجه العنكبوت أو العقرب اتجاه حركته.
+          if (dir.length > 0.1) {
+            bot.bodyAngle = atan2(dir.y, dir.x);
+          }
           bot.turretAngle = bot.bodyAngle;
           bot.turretInCombat = false;
         } else if (bot.usesPlayerSkin && bot.turretInCombat) {
@@ -832,7 +869,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // القذائف بصورتها المرفوعة، والطلقات العادية تبقى كما هي.
     for (final b in bullets) {
       if (b.isShell) {
-        final projectileSprite = b.isEighthShell
+        final projectileSprite = b.isNinthShell
+            ? ninthBotShellSprite
+            : (b.isEighthShell
             ? eighthBotShellSprite
             : (b.isSeventhShell
             ? seventhBotShellSprite
@@ -843,17 +882,19 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             : (b.isFourthShell
             ? fourthBotShellSprite
             : (b.isThirdShell ? thirdBotShellSprite
-                : (b.isAltShell ? secondBotShellSprite : shellSprite))))));
+                : (b.isAltShell ? secondBotShellSprite : shellSprite)))))));
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
-        canvas.rotate(atan2(b.vel.y, b.vel.x) + ((b.isThirdShell || b.isFourthShell || b.isFifthShell || b.isSixthShell || b.isSeventhShell) ? pi / 2 : 0));
+        canvas.rotate(atan2(b.vel.y, b.vel.x) + ((b.isThirdShell || b.isFourthShell || b.isFifthShell || b.isSixthShell || b.isSeventhShell || b.isNinthShell) ? pi / 2 : 0));
         // قذيفة البوت الخامس صورة طولية؛ نحافظ على طولها حتى تظهر كصاروخ
         // واضح بعد تدويرها باتجاه الإطلاق، ولا تتحول إلى نقطة صغيرة.
-        final rocketRect = b.isEighthShell
-            ? Rect.fromCenter(center: Offset.zero, width: 48, height: 22)
-            : ((b.isFifthShell || b.isSixthShell || b.isSeventhShell)
-                ? Rect.fromCenter(center: Offset.zero, width: 16, height: 46)
-                : Rect.fromCenter(center: Offset.zero, width: 30, height: 11));
+        final rocketRect = b.isNinthShell
+            ? Rect.fromCenter(center: Offset.zero, width: 24, height: 52)
+            : (b.isEighthShell
+                ? Rect.fromCenter(center: Offset.zero, width: 48, height: 22)
+                : ((b.isFifthShell || b.isSixthShell || b.isSeventhShell)
+                    ? Rect.fromCenter(center: Offset.zero, width: 16, height: 46)
+                    : Rect.fromCenter(center: Offset.zero, width: 30, height: 11)));
         canvas.drawImageRect(
           projectileSprite,
           Rect.fromLTWH(0, 0, projectileSprite.width.toDouble(), projectileSprite.height.toDouble()),
@@ -890,8 +931,29 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.translate(shakeOffset, 0);
     }
 
+    // السكن التاسع: عقرب حربي من الأعلى؛ لا يتحرك ذيله إلا أثناء الإطلاق.
+    if (t.usesNinthSkin && ninthBotFrames.isNotEmpty) {
+      final frameIndex = t.ninthFireTimer > 0
+          ? t.ninthFrameIndex.clamp(3, 4)
+          : 0;
+      final scorpionSprite = ninthBotFrames[frameIndex];
+      final spriteSize = t.radius * 3.8;
+      final scorpionRect = Rect.fromCenter(
+        center: Offset.zero,
+        width: spriteSize,
+        height: spriteSize,
+      );
+      canvas.save();
+      canvas.rotate(t.bodyAngle + pi / 2);
+      canvas.drawImageRect(
+        scorpionSprite,
+        Rect.fromLTWH(0, 0, scorpionSprite.width.toDouble(), scorpionSprite.height.toDouble()),
+        scorpionRect,
+        Paint()..filterQuality = FilterQuality.high,
+      );
+      canvas.restore();
     // السكن الثامن: عنكبوت حربي متحرك من الأعلى، مع دوران جسمه باتجاه الهدف.
-    if (t.usesEighthSkin && eighthBotWalkFrames.isNotEmpty) {
+    } else if (t.usesEighthSkin && eighthBotWalkFrames.isNotEmpty) {
       final spiderSprite = eighthBotWalkFrames[t.eighthFrameIndex];
       final bodyHeight = t.radius * 3.8;
       final bodyWidth = bodyHeight * spiderSprite.width / spiderSprite.height;
