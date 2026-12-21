@@ -454,7 +454,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           // إطارات نهاية الـGIF مخصصة لرفع الذيل وقت الإطلاق فقط.
           bot.ninthFireTimer = max(0, bot.ninthFireTimer - dt);
           bot.ninthFrameTimer += dt;
-          final fireStart = min(3, ninthBotFrames.length - 1);
+          final fireStart = min(3, ninthBotFrames.length - 1).toInt();
           final fireEnd = ninthBotFrames.length - 1;
           final safeIndex = bot.ninthFrameIndex.clamp(fireStart, fireEnd).toInt();
           final frameDuration = ninthBotFrameDurations[safeIndex].inMicroseconds > 0
@@ -471,7 +471,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         } else if (bot.velocity.length > 8) {
           // أول ثلاثة إطارات تحرّك الأرجل بالتناوب أثناء المشي، بدلاً من انزلاق صورة ثابتة.
           bot.ninthFrameTimer += dt;
-          final walkEnd = min(2, ninthBotFrames.length - 1);
+          final walkEnd = min(2, ninthBotFrames.length - 1).toInt();
           final safeIndex = bot.ninthFrameIndex.clamp(0, walkEnd).toInt();
           final frameDuration = ninthBotFrameDurations[safeIndex].inMicroseconds > 0
               ? ninthBotFrameDurations[safeIndex].inMicroseconds / 1000000.0
