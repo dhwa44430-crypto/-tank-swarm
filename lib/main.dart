@@ -363,7 +363,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     if (tank.fireCooldown > 0) return;
     final launchesRocket = tank.isPlayer || tank.usesPlayerSkin || tank.usesSecondSkin || tank.usesThirdSkin || tank.usesFourthSkin || tank.usesFifthSkin || tank.usesSixthSkin || tank.usesSeventhSkin || tank.usesEighthSkin || tank.usesNinthSkin;
     // القذيفة أبطأ من الرصاصة وله فاصل إطلاق أطول حتى تكون حركته واضحة.
-    tank.fireCooldown = tank.usesNinthSkin ? 0.55 : (launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65));
+    tank.fireCooldown = launchesRocket ? 1.45 : (tank.isPlayer ? 0.28 : 0.65);
     tank.fireShake = 0.12;
     final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
     final speed = launchesRocket ? 520.0 : 560.0;
