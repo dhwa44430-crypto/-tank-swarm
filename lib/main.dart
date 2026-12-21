@@ -456,7 +456,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           bot.ninthFrameTimer += dt;
           final fireStart = min(3, ninthBotFrames.length - 1);
           final fireEnd = ninthBotFrames.length - 1;
-          final safeIndex = bot.ninthFrameIndex.clamp(fireStart, fireEnd);
+          final safeIndex = bot.ninthFrameIndex.clamp(fireStart, fireEnd).toInt();
           final frameDuration = ninthBotFrameDurations[safeIndex].inMicroseconds > 0
               ? ninthBotFrameDurations[safeIndex].inMicroseconds / 1000000.0
               : 0.10;
@@ -472,7 +472,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           // أول ثلاثة إطارات تحرّك الأرجل بالتناوب أثناء المشي، بدلاً من انزلاق صورة ثابتة.
           bot.ninthFrameTimer += dt;
           final walkEnd = min(2, ninthBotFrames.length - 1);
-          final safeIndex = bot.ninthFrameIndex.clamp(0, walkEnd);
+          final safeIndex = bot.ninthFrameIndex.clamp(0, walkEnd).toInt();
           final frameDuration = ninthBotFrameDurations[safeIndex].inMicroseconds > 0
               ? ninthBotFrameDurations[safeIndex].inMicroseconds / 1000000.0
               : 0.10;
@@ -988,7 +988,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
     // السكن التاسع: عقرب حربي من الأعلى؛ لا يتحرك ذيله إلا أثناء الإطلاق.
     if (t.usesNinthSkin && ninthBotFrames.isNotEmpty) {
-      final frameIndex = t.ninthFrameIndex.clamp(0, ninthBotFrames.length - 1);
+      final frameIndex = t.ninthFrameIndex.clamp(0, ninthBotFrames.length - 1).toInt();
       final scorpionSprite = ninthBotFrames[frameIndex];
       final spriteSize = t.radius * 3.8;
       final scorpionRect = Rect.fromCenter(
