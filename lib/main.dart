@@ -1055,7 +1055,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       final launcherRect = Rect.fromLTWH(-launcherWidth / 2, -launcherPivotY, launcherWidth, launcherHeight);
       canvas.save();
       canvas.translate(launcherMount.dx, launcherMount.dy);
-      canvas.rotate(t.turretAngle + pi / 2);
+      canvas.rotate(t.turretAngle - pi / 2);
       canvas.drawImageRect(
         tenthBotLauncherSprite,
         Rect.fromLTWH(0, 0, tenthBotLauncherSprite.width.toDouble(), tenthBotLauncherSprite.height.toDouble()),
