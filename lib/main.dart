@@ -169,7 +169,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   late ui.Image eighthBotShellSprite;
   late ui.Image ninthBotShellSprite;
   late ui.Image tenthBotBodySprite;
-  late ui.Image tenthBotLauncherSprite;
   late ui.Image tenthBotShellSprite;
   final List<ui.Image> eighthBotWalkFrames = [];
   final List<Duration> eighthBotFrameDurations = [];
@@ -216,7 +215,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     eighthBotShellSprite = await images.load('file_0000000069b08210bc9cac290979323e.png');
     ninthBotShellSprite = await images.load('1797864890867.png');
     tenthBotBodySprite = await images.load('1797877362883.png');
-    tenthBotLauncherSprite = await images.load('1797877308699.png');
     tenthBotShellSprite = await images.load('1797873241938.png');
     final scorpionData = await rootBundle.load('assets/images/ezgif.com-remove-background.gif');
     final scorpionCodec = await ui.instantiateImageCodec(
