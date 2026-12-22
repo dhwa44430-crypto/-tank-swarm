@@ -247,6 +247,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final twelfthBodyData = await rootBundle.load('assets/images/ezgif.com-remove-background (5).gif');
     final twelfthBodyCodec = await ui.instantiateImageCodec(
       twelfthBodyData.buffer.asUint8List(twelfthBodyData.offsetInBytes, twelfthBodyData.lengthInBytes),
+      targetWidth: 320,
+      targetHeight: 427,
     );
     for (var frame = 0; frame < twelfthBodyCodec.frameCount; frame++) {
       final frameInfo = await twelfthBodyCodec.getNextFrame();
@@ -257,6 +259,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     final twelfthProjectileData = await rootBundle.load('assets/images/ezgif.com-remove-background (6).gif');
     final twelfthProjectileCodec = await ui.instantiateImageCodec(
       twelfthProjectileData.buffer.asUint8List(twelfthProjectileData.offsetInBytes, twelfthProjectileData.lengthInBytes),
+      targetWidth: 128,
+      targetHeight: 128,
     );
     for (var frame = 0; frame < twelfthProjectileCodec.frameCount; frame++) {
       final frameInfo = await twelfthProjectileCodec.getNextFrame();
