@@ -1015,14 +1015,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.drawImageRect(tenthBotBodySprite, Rect.fromLTWH(0, 0, tenthBotBodySprite.width.toDouble(), tenthBotBodySprite.height.toDouble()), bodyRect, Paint()..filterQuality = FilterQuality.high);
       canvas.restore();
 
-      // قاعدة الكاتيوشا مثبتة فوق الفتحة الدائرية في مؤخرة الهيكل، وتدور كبرج الدبابة.
-      final launcherSize = t.radius * 1.55;
-      final launcherPivotY = launcherSize * 0.76;
-      final launcherRect = Rect.fromLTWH(-launcherSize / 2, -launcherPivotY, launcherSize, launcherSize);
-      canvas.save();
-      canvas.rotate(t.turretAngle + pi / 2);
-      canvas.drawImageRect(tenthBotLauncherSprite, Rect.fromLTWH(0, 0, tenthBotLauncherSprite.width.toDouble(), tenthBotLauncherSprite.height.toDouble()), launcherRect, Paint()..filterQuality = FilterQuality.high);
-      canvas.restore();
     } else if (t.usesNinthSkin && ninthBotFrames.isNotEmpty) {
       final frameIndex = t.ninthFrameIndex.clamp(0, ninthBotFrames.length - 1).toInt();
       final scorpionSprite = ninthBotFrames[frameIndex];
