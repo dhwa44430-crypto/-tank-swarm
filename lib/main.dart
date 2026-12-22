@@ -1017,10 +1017,20 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
       // قاعدة الفوهة مثبتة بمركز الفتحة الدائرية في جسم البوت العاشر،
       // بينما تدور الفوهة وحدها باتجاه الهدف مثل أبراج بقية الدبابات.
+      // ارسم أنبوب ومدفع البوت العاشر فقط من صورة السكن؛ لا تدوّر جسم المركبة
+      // كاملاً فوق الهيكل، لأن ذلك كان يكشف فتحة البرج عند التفاف الفوهة.
+      // نقطة الارتكاز عند قاعدة المدفع فوق الحلقة الدائرية في منتصف الهيكل.
+      const turretSource = Rect.fromLTWH(275, 25, 220, 770);
+      const pivotYInSource = 575.0;
       final turretHeight = t.radius * 3.06;
-      final turretWidth = turretHeight * tenthBotTurretSprite.width / tenthBotTurretSprite.height;
-      final turretPivotY = turretHeight * 0.91;
-      final turretRect = Rect.fromLTWH(-turretWidth / 2, -turretPivotY, turretWidth, turretHeight);
+      final turretWidth = turretHeight * turretSource.width / turretSource.height;
+      final pivotFraction = (pivotYInSource - turretSource.top) / turretSource.height;
+      final turretRect = Rect.fromLTWH(
+        -turretWidth / 2,
+        -turretHeight * pivotFraction,
+        turretWidth,
+        turretHeight,
+      );
       final openingOffset = bodySize * (38.0 / 1024.0);
       canvas.save();
       canvas.translate(
@@ -1030,7 +1040,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       canvas.rotate(t.turretAngle + pi / 2);
       canvas.drawImageRect(
         tenthBotTurretSprite,
-        Rect.fromLTWH(0, 0, tenthBotTurretSprite.width.toDouble(), tenthBotTurretSprite.height.toDouble()),
+        turretSource,
         turretRect,
         Paint()..filterQuality = FilterQuality.high,
       );
