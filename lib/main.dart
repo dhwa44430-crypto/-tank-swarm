@@ -1028,12 +1028,9 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         turretWidth,
         turretHeight,
       );
-      final openingOffset = bodySize * (38.0 / 1024.0);
+      // مركز حلقة القاعدة يثبت مباشرة فوق فتحة جسم البوت العاشر.
+      // لا نزيحها مع اتجاه الجسم؛ دوران الصورة كله يتم حول هذا المحور الثابت.
       canvas.save();
-      canvas.translate(
-        -cos(t.bodyAngle) * openingOffset,
-        -sin(t.bodyAngle) * openingOffset,
-      );
       canvas.rotate(t.turretAngle + pi / 2);
       canvas.drawImageRect(
         tenthBotTurretSprite,
