@@ -1026,12 +1026,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         tenthBotTurretSprite.width.toDouble(),
         tenthBotTurretSprite.height.toDouble(),
       );
-      final turretHeight = t.radius * 4.0;
+      final turretHeight = t.radius * 3.6;
       final turretWidth = turretHeight *
           (tenthBotTurretSprite.width / tenthBotTurretSprite.height);
       // محور الدوران هو مركز الحلقة الدائرية أسفل القاعدة، وليس طرفها الخلفي.
       // يبقى هذا المركز فوق فتحة جسم البوت العاشر طوال دوران الفوهة 360 درجة.
-      const pivotFraction = 0.93;
+      const pivotFraction = 0.80;
       final turretRect = Rect.fromLTWH(
         -turretWidth / 2,
         -turretHeight * pivotFraction,
