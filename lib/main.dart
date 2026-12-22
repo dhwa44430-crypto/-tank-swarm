@@ -65,8 +65,9 @@ class EffectParticle {
   final double maxLife;
   double radius;
   final bool isSmoke;
+  final bool isGroundMark;
   EffectParticle(this.pos, this.vel, this.color, this.life, this.radius,
-      {this.isSmoke = false})
+      {this.isSmoke = false, this.isGroundMark = false})
       : maxLife = life;
 }
 
@@ -98,6 +99,9 @@ class Tank {
   bool usesEleventhSkin;
   int eleventhFrameIndex = 0;
   double eleventhFrameTimer = 0;
+  int eleventhBurstRemaining = 0;
+  double eleventhBurstDelay = 0;
+  double eleventhBurstRestTimer = 0;
   int eighthFrameIndex = 0;
   double eighthFrameTimer = 0;
   int ninthFrameIndex = 0;
@@ -456,6 +460,57 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     if (launchesRocket) _shellLaunchEffect(spawnPos, dir);
   }
 
+  void _fireEleventhBurstShot(Tank tank) {
+    // كل طلقة تخرج من أنبوب مختلف، وتتجه حسابياً إلى موقع اللاعب الحالي.
+    const tubePoints = [
+      [-0.28, -0.25],
+      [-0.28, 0.05],
+      [0.28, 0.05],
+      [0.28, -0.25],
+    ];
+    final point = tubePoints[rng.nextInt(tubePoints.length)];
+    final localX = tank.radius * point[0];
+    final localY = tank.radius * point[1];
+    final spriteAngle = tank.bodyAngle + pi / 2;
+    final offset = Vector2(
+      localX * cos(spriteAngle) - localY * sin(spriteAngle),
+      localX * sin(spriteAngle) + localY * cos(spriteAngle),
+    );
+    final spawnPos = tank.pos + offset;
+    final targetDelta = player.pos - spawnPos;
+    final distance = targetDelta.length;
+    final flightDuration = (distance / 390.0).clamp(0.28, 1.35).toDouble();
+    final direction = distance > 0.001 ? targetDelta / distance : Vector2(cos(tank.bodyAngle), sin(tank.bodyAngle));
+    bullets.add(Bullet(
+      spawnPos,
+      targetDelta / flightDuration,
+      false,
+      34 + tank.mass * 0.35,
+      isShell: true,
+      isEleventhShell: true,
+      arcDuration: flightDuration,
+    ));
+    tank.fireShake = 0.10;
+    _shellLaunchEffect(spawnPos, direction);
+  }
+
+  void _addEleventhGroundMark(Vector2 pos) {
+    effects.add(EffectParticle(
+      pos.clone(), Vector2.zero(), const Color(0xFF65E64D),
+      0.72, 15, isGroundMark: true,
+    ));
+    for (int i = 0; i < 5; i++) {
+      final offset = Vector2(
+        (rng.nextDouble() - 0.5) * 22,
+        (rng.nextDouble() - 0.5) * 10,
+      );
+      effects.add(EffectParticle(
+        pos + offset, Vector2.zero(), const Color(0xFF65E64D),
+        0.48, 3 + rng.nextDouble() * 3, isGroundMark: true,
+      ));
+    }
+  }
+
   @override
   void update(double dt) {
     super.update(dt);
@@ -504,6 +559,18 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     for (final bot in bots) {
       bot.fireCooldown = max(0, bot.fireCooldown - dt);
       bot.fireShake = max(0, bot.fireShake - dt);
+      if (bot.usesEleventhSkin) {
+        bot.eleventhBurstRestTimer = max(0, bot.eleventhBurstRestTimer - dt);
+        bot.eleventhBurstDelay = max(0, bot.eleventhBurstDelay - dt);
+        if (bot.eleventhBurstRemaining > 0 && bot.eleventhBurstDelay <= 0 && player.hp > 0) {
+          _fireEleventhBurstShot(bot);
+          bot.eleventhBurstRemaining--;
+          bot.eleventhBurstDelay = 0.22;
+          if (bot.eleventhBurstRemaining == 0) {
+            bot.eleventhBurstRestTimer = 2.4;
+          }
+        }
+      }
       if (bot.usesEleventhSkin && eleventhBotFrames.isNotEmpty && bot.velocity.length > 8) {
         bot.eleventhFrameTimer += dt;
         final safeIndex = bot.eleventhFrameIndex.clamp(0, eleventhBotFrames.length - 1).toInt();
@@ -642,7 +709,16 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
             bot.turretAngle = bot.bodyAngle;
             // العقرب يطلق فور دخوله مجال رؤية اللاعب بعد توجيه جسمه للهدف.
             final firingAlignment = bot.usesEleventhSkin ? 0.14 : (bot.usesNinthSkin ? 0.16 : 0.07);
-            if (angleDelta.abs() < firingAlignment) _fire(bot);
+            if (bot.usesEleventhSkin) {
+              if (angleDelta.abs() < firingAlignment &&
+                  bot.eleventhBurstRemaining == 0 &&
+                  bot.eleventhBurstRestTimer <= 0) {
+                bot.eleventhBurstRemaining = 4;
+                bot.eleventhBurstDelay = 0;
+              }
+            } else if (angleDelta.abs() < firingAlignment) {
+              _fire(bot);
+            }
           } else {
             final aimed = _rotateTurretToward(
               bot,
@@ -683,10 +759,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // تحديث مؤثرات اللهب والدخان الأبيض
     for (int i = effects.length - 1; i >= 0; i--) {
       final p = effects[i];
-      p.pos += p.vel * dt;
-      p.vel *= pow(0.94, dt * 60).toDouble();
+      if (!p.isGroundMark) {
+        p.pos += p.vel * dt;
+        p.vel *= pow(0.94, dt * 60).toDouble();
+      }
       p.life -= dt;
-      p.radius += dt * (p.isSmoke ? 1.4 : 2);
+      if (!p.isGroundMark) p.radius += dt * (p.isSmoke ? 1.4 : 2);
       if (p.life <= 0) effects.removeAt(i);
     }
 
@@ -694,7 +772,15 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     for (int i = bullets.length - 1; i >= 0; i--) {
       final b = bullets[i];
       b.pos += b.vel * dt;
-      if (b.isEleventhShell) b.flightTime += dt;
+      bool eleventhLanded = false;
+      if (b.isEleventhShell) {
+        b.flightTime += dt;
+        if (b.flightTime >= b.arcDuration) {
+          final overshoot = b.flightTime - b.arcDuration;
+          b.pos -= b.vel * overshoot;
+          eleventhLanded = true;
+        }
+      }
       b.life -= dt;
       if (b.isShell) {
         b.trailTimer -= dt;
@@ -746,7 +832,12 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
           }
         }
       }
-      if (hit) bullets.removeAt(i);
+      if (hit) {
+        bullets.removeAt(i);
+      } else if (eleventhLanded) {
+        _addEleventhGroundMark(b.pos);
+        bullets.removeAt(i);
+      }
     }
 
     while (orbs.length < 180) {
@@ -963,7 +1054,19 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // الدخان يرسم كنفثة بيضاوية ناعمة وشفافة، واللهب يبقى واضحاً وقصير المدة.
     for (final p in effects) {
       final alpha = (p.life / p.maxLife).clamp(0.0, 1.0);
-      if (p.isSmoke) {
+      if (p.isGroundMark) {
+        final markPaint = Paint()
+          ..color = p.color.withOpacity(alpha * 0.78)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.8);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(p.pos.x, p.pos.y),
+            width: p.radius * 2.8,
+            height: p.radius * 1.15,
+          ),
+          markPaint,
+        );
+      } else if (p.isSmoke) {
         final smokePaint = Paint()
           ..color = p.color.withOpacity(alpha * 0.20)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5);
