@@ -409,10 +409,10 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     if (tank.usesEleventhSkin) {
       // أربعة مخارج خلفية؛ نختار واحداً عشوائياً مع إبقاء الإطلاق من جسم الكائن.
       const tubePoints = [
-        [-0.48, -0.10],
-        [-0.20, 0.08],
-        [0.20, 0.08],
-        [0.48, -0.10],
+        [-0.28, -0.25],
+        [-0.28, 0.05],
+        [0.28, 0.05],
+        [0.28, -0.25],
       ];
       final point = tubePoints[rng.nextInt(tubePoints.length)];
       final localX = tank.radius * point[0];
