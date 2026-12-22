@@ -925,32 +925,30 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     // القذائف بصورتها المرفوعة، والطلقات العادية تبقى كما هي.
     for (final b in bullets) {
       if (b.isShell) {
-        final projectileSprite = b.isNinthShell
-            ? ninthBotShellSprite
-            : (b.isEighthShell
-            ? eighthBotShellSprite
-            : (b.isSeventhShell
-            ? seventhBotShellSprite
-            : (b.isSixthShell
-            ? sixthBotShellSprite
-            : (b.isFifthShell
-            ? fifthBotShellSprite
-            : (b.isFourthShell
-            ? fourthBotShellSprite
-            : (b.isThirdShell ? thirdBotShellSprite
-                : (b.isAltShell ? secondBotShellSprite : shellSprite))))))));
+        ui.Image projectileSprite = shellSprite;
+        if (b.isAltShell) projectileSprite = secondBotShellSprite;
+        if (b.isThirdShell) projectileSprite = thirdBotShellSprite;
+        if (b.isFourthShell) projectileSprite = fourthBotShellSprite;
+        if (b.isFifthShell) projectileSprite = fifthBotShellSprite;
+        if (b.isSixthShell) projectileSprite = sixthBotShellSprite;
+        if (b.isSeventhShell) projectileSprite = seventhBotShellSprite;
+        if (b.isEighthShell) projectileSprite = eighthBotShellSprite;
+        if (b.isNinthShell) projectileSprite = ninthBotShellSprite;
         canvas.save();
         canvas.translate(b.pos.x, b.pos.y);
         canvas.rotate(atan2(b.vel.y, b.vel.x) + ((b.isThirdShell || b.isFourthShell || b.isFifthShell || b.isSixthShell || b.isSeventhShell || b.isNinthShell) ? pi / 2 : 0));
         // قذيفة البوت الخامس صورة طولية؛ نحافظ على طولها حتى تظهر كصاروخ
         // واضح بعد تدويرها باتجاه الإطلاق، ولا تتحول إلى نقطة صغيرة.
-        final rocketRect = b.isNinthShell
-            ? Rect.fromCenter(center: Offset.zero, width: 24, height: 52)
-            : (b.isEighthShell
-                ? Rect.fromCenter(center: Offset.zero, width: 48, height: 22)
-                : ((b.isFifthShell || b.isSixthShell || b.isSeventhShell)
-                    ? Rect.fromCenter(center: Offset.zero, width: 16, height: 46)
-                    : Rect.fromCenter(center: Offset.zero, width: 30, height: 11))));
+        final Rect rocketRect;
+        if (b.isNinthShell) {
+          rocketRect = Rect.fromCenter(center: Offset.zero, width: 24, height: 52);
+        } else if (b.isEighthShell) {
+          rocketRect = Rect.fromCenter(center: Offset.zero, width: 48, height: 22);
+        } else if (b.isFifthShell || b.isSixthShell || b.isSeventhShell) {
+          rocketRect = Rect.fromCenter(center: Offset.zero, width: 16, height: 46);
+        } else {
+          rocketRect = Rect.fromCenter(center: Offset.zero, width: 30, height: 11);
+        }
         canvas.drawImageRect(
           projectileSprite,
           Rect.fromLTWH(0, 0, projectileSprite.width.toDouble(), projectileSprite.height.toDouble()),
