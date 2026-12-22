@@ -1018,18 +1018,26 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       // نرسم صورة قاعدة الفوهة كاملة دون أي قص، بما فيها الحلقة والأذرع
       // الجانبية. نقطة الارتكاز هي مركز الحلقة الدائرية أسفل الصورة؛
       // لذلك تدور القاعدة كاملة فوق فتحة جسم البوت العاشر ولا تنفصل عنها.
-      const turretSource = Rect.fromLTWH(0, 0, 800, 1152);
+      // استخدم أبعاد صورة قاعدة المدفع كاملة بلا قص حتى تبقى الحلقة
+      // والأذرع الجانبية ظاهرة وتدور كقطعة واحدة.
+      final turretSource = Rect.fromLTWH(
+        0,
+        0,
+        tenthBotTurretSprite.width.toDouble(),
+        tenthBotTurretSprite.height.toDouble(),
+      );
       final turretHeight = t.radius * 4.0;
-      final turretWidth = turretHeight * (800.0 / 1152.0);
-      const pivotFraction = 0.905;
+      final turretWidth = turretHeight *
+          (tenthBotTurretSprite.width / tenthBotTurretSprite.height);
+      // محور الدوران هو مركز الحلقة الدائرية أسفل القاعدة، وليس طرفها الخلفي.
+      // يبقى هذا المركز فوق فتحة جسم البوت العاشر طوال دوران الفوهة 360 درجة.
+      const pivotFraction = 0.93;
       final turretRect = Rect.fromLTWH(
         -turretWidth / 2,
         -turretHeight * pivotFraction,
         turretWidth,
         turretHeight,
       );
-      // مركز حلقة القاعدة يثبت مباشرة فوق فتحة جسم البوت العاشر.
-      // لا نزيحها مع اتجاه الجسم؛ دوران الصورة كله يتم حول هذا المحور الثابت.
       canvas.save();
       canvas.rotate(t.turretAngle + pi / 2);
       canvas.drawImageRect(
