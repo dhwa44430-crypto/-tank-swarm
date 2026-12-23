@@ -479,8 +479,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       // الصاروخ يخرج من فوهة القاذفة بعد احتساب إزاحة فتحة الهيكل.
       final bodyRotation = tank.bodyAngle + pi / 2;
       final hatchOffset = Vector2(
-        -sin(bodyRotation) * tank.radius * 4.0 * 0.075,
-        cos(bodyRotation) * tank.radius * 4.0 * 0.075,
+        -sin(bodyRotation) * tank.radius * 4.0 * 0.027,
+        cos(bodyRotation) * tank.radius * 4.0 * 0.027,
       );
       spawnPos = tank.pos + hatchOffset + dir * (tank.radius * 2.15);
     } else {
@@ -1293,13 +1293,13 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       // محور القاذفة يطابق مركز فتحة الهيكل، مع تعويض موضع الفتحة داخل صورة الجسم.
       // مركز حلقة القاذفة الدائرية يطابق مركز فتحة الهيكل؛
       // تدوير الصورة كاملة حول هذا المحور يبقيها داخل نفس الدائرة بكل الاتجاهات.
-      const hatchOffsetYRatio = 0.075;
+      const hatchOffsetYRatio = 0.027;
       final bodyRotation = t.bodyAngle + pi / 2;
       final hatchOffset = Vector2(
         -sin(bodyRotation) * bodyHeight * hatchOffsetYRatio,
         cos(bodyRotation) * bodyHeight * hatchOffsetYRatio,
       );
-      final turretPivotY = turretHeight * 0.68;
+      final turretPivotY = turretHeight * 0.60;
       final turretRect = Rect.fromLTWH(-turretWidth / 2, -turretPivotY, turretWidth, turretHeight);
       canvas.save();
       canvas.translate(hatchOffset.x, hatchOffset.y);
