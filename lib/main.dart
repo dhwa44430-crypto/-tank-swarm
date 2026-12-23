@@ -1294,7 +1294,6 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       );
       canvas.restore();
     } else if (t.usesTwelfthSkin && twelfthBotFrames.isNotEmpty) {
-    if (t.usesTwelfthSkin && twelfthBotFrames.isNotEmpty) {
       final sprite = twelfthBotFrames[t.twelfthFrameIndex.clamp(0, twelfthBotFrames.length - 1).toInt()];
       final bodyHeight = t.radius * 4.0;
       final bodyWidth = bodyHeight * sprite.width / sprite.height;
