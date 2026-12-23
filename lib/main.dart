@@ -1222,7 +1222,8 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
         // واضح بعد تدويرها باتجاه الإطلاق، ولا تتحول إلى نقطة صغيرة.
         final Rect rocketRect;
         if (b.isThirteenthShell) {
-          rocketRect = Rect.fromCenter(center: Offset.zero, width: 34, height: 70);
+          // تصغير صاروخ البوت 13 فقط ليكون متناسباً مع حجم الدبابة.
+          rocketRect = Rect.fromCenter(center: Offset.zero, width: 16, height: 33);
         } else if (b.isTwelfthShell) {
           rocketRect = Rect.fromCenter(center: Offset.zero, width: 46, height: 58);
         } else if (b.isEleventhShell) {
