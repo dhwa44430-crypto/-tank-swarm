@@ -486,8 +486,13 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
     } else if (tank.usesNinthSkin) {
       spawnPos = tank.pos + Vector2(cos(tank.bodyAngle + pi), sin(tank.bodyAngle + pi)) * (tank.radius * 1.72);
     } else if (tank.usesFourteenthSkin) {
-      // صاروخ البوت 14 يخرج من فوهة القاذفة المثبتة في مركز فتحة الهيكل.
-      spawnPos = tank.pos + dir * (tank.radius * 2.15);
+      // نفس إزاحة فتحة الهيكل المستخدمة في رسم قاعدة القاذفة، ليخرج الصاروخ من فوهتها.
+      final bodyRotation = tank.bodyAngle + pi / 2;
+      final hatchOffset = Vector2(
+        -sin(bodyRotation) * tank.radius * 4.0 * 0.027,
+        cos(bodyRotation) * tank.radius * 4.0 * 0.027,
+      );
+      spawnPos = tank.pos + hatchOffset + dir * (tank.radius * 2.15);
     } else if (tank.usesThirteenthSkin) {
       // الصاروخ يخرج من فوهة القاذفة بعد احتساب إزاحة فتحة الهيكل.
       final bodyRotation = tank.bodyAngle + pi / 2;
@@ -1307,11 +1312,18 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
       final turretHeight = t.radius * 3.65;
       final turretWidth = turretHeight * (fourteenthBotTurretSprite.width / fourteenthBotTurretSprite.height);
-      // مركز الحلقة الدائرية أسفل القاذفة يثبت على مركز فتحة الهيكل؛
-      // تدوير الصورة حول هذا المحور يمنع انزياح القاعدة جانبياً أو طولياً.
+      // تعويض مركز الفتحة داخل صورة الهيكل، ثم تدوير القاذفة حول حلقتها
+      // الدائرية نفسها حتى تبقى القاعدة فوق الفتحة بلا انزياح.
+      const hatchOffsetYRatio = 0.027;
+      final bodyRotation = t.bodyAngle + pi / 2;
+      final hatchOffset = Vector2(
+        -sin(bodyRotation) * bodyHeight * hatchOffsetYRatio,
+        cos(bodyRotation) * bodyHeight * hatchOffsetYRatio,
+      );
       final turretPivotY = turretHeight * 0.70;
       final turretRect = Rect.fromLTWH(-turretWidth / 2, -turretPivotY, turretWidth, turretHeight);
       canvas.save();
+      canvas.translate(hatchOffset.x, hatchOffset.y);
       canvas.rotate(t.turretAngle + pi / 2);
       canvas.drawImageRect(
         fourteenthBotTurretSprite,
