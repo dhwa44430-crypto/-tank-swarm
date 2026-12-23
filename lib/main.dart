@@ -475,6 +475,14 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
       spawnPos = tank.pos + offset;
     } else if (tank.usesNinthSkin) {
       spawnPos = tank.pos + Vector2(cos(tank.bodyAngle + pi), sin(tank.bodyAngle + pi)) * (tank.radius * 1.72);
+    } else if (tank.usesThirteenthSkin) {
+      // الصاروخ يخرج من فوهة القاذفة بعد احتساب إزاحة فتحة الهيكل.
+      final bodyRotation = tank.bodyAngle + pi / 2;
+      final hatchOffset = Vector2(
+        -sin(bodyRotation) * tank.radius * 4.0 * 0.027,
+        cos(bodyRotation) * tank.radius * 4.0 * 0.027,
+      );
+      spawnPos = tank.pos + hatchOffset + dir * (tank.radius * 2.15);
     } else {
       spawnPos = tank.pos + dir * muzzleDistance;
     }
@@ -1281,10 +1289,17 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
 
       final turretHeight = t.radius * 3.65;
       final turretWidth = turretHeight * (thirteenthBotTurretSprite.width / thirteenthBotTurretSprite.height);
-      // نقطة الدوران عند مركز الحلقة الدائرية أسفل القاذفة لتبقى القاعدة داخل فتحة الهيكل.
-      final turretPivotY = turretHeight * 0.73;
+      // محور القاذفة يطابق مركز فتحة الهيكل، مع تعويض موضع الفتحة داخل صورة الجسم.
+      const hatchOffsetYRatio = 0.027;
+      final bodyRotation = t.bodyAngle + pi / 2;
+      final hatchOffset = Vector2(
+        -sin(bodyRotation) * bodyHeight * hatchOffsetYRatio,
+        cos(bodyRotation) * bodyHeight * hatchOffsetYRatio,
+      );
+      final turretPivotY = turretHeight * 0.60;
       final turretRect = Rect.fromLTWH(-turretWidth / 2, -turretPivotY, turretWidth, turretHeight);
       canvas.save();
+      canvas.translate(hatchOffset.x, hatchOffset.y);
       canvas.rotate(t.turretAngle + pi / 2);
       canvas.drawImageRect(
         thirteenthBotTurretSprite,
