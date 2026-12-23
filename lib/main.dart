@@ -464,7 +464,7 @@ class TankSwarmGame extends FlameGame with PanDetector, TapDetector {
   void _fire(Tank tank) {
     if (tank.fireCooldown > 0) return;
     if (tank.usesFifteenthSkin) {
-      tank.fireCooldown = 0.14;
+      tank.fireCooldown = 0.10;
       tank.fireShake = 0;
       final dir = Vector2(cos(tank.turretAngle), sin(tank.turretAngle));
       final bodyRotation = tank.bodyAngle + pi / 2;
